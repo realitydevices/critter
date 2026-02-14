@@ -175,15 +175,20 @@ CK.Sprites = {
     ctx.fillStyle = '#333';
     ctx.fillRect(cx - 1 + eyeOffX, by + 2, 2, 1);
 
-    // Carrying indicator (small colored stack on head)
+    // Carrying indicator — stacked items on head
     if (carrying && carrying.length > 0) {
-      const stackY = by - 15;
-      for (let i = 0; i < Math.min(carrying.length, 4); i++) {
+      const baseY = by - 13;
+      const show = Math.min(carrying.length, 8);
+      for (let i = 0; i < show; i++) {
         const ingData = CK.INGREDIENTS[carrying[i]];
-        ctx.fillStyle = ingData ? ingData.color : '#CCC';
-        ctx.fillRect(cx - 4 + i * 3, stackY - i * 3, 5, 4);
-        ctx.strokeStyle = '#555';
-        ctx.strokeRect(cx - 4 + i * 3, stackY - i * 3, 5, 4);
+        const color = ingData ? ingData.color : '#CCC';
+        const iy = baseY - i * 3;
+        ctx.fillStyle = color;
+        ctx.fillRect(cx - 4, iy, 8, 3);
+        ctx.fillStyle = 'rgba(255,255,255,0.25)';
+        ctx.fillRect(cx - 4, iy, 8, 1);
+        ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+        ctx.strokeRect(cx - 4, iy, 8, 3);
       }
     }
   },
@@ -294,6 +299,34 @@ CK.Sprites = {
     }
   },
 
+  // Draw a visual stack of items — small rounded rects stacked vertically
+  // Each item is drawn as a little colored block, stacked from bottom up
+  itemStack(ctx, cx, baseY, color, count, maxShow) {
+    maxShow = maxShow || 12;
+    const show = Math.min(count, maxShow);
+    const blockW = 8, blockH = 3, gap = 1;
+    for (let i = 0; i < show; i++) {
+      const y = baseY - i * (blockH + gap);
+      // Slight alternating offset for visual interest
+      const xOff = (i % 2) * 1;
+      ctx.fillStyle = color;
+      ctx.fillRect(cx - blockW / 2 + xOff, y, blockW, blockH);
+      // Top highlight
+      ctx.fillStyle = 'rgba(255,255,255,0.25)';
+      ctx.fillRect(cx - blockW / 2 + xOff, y, blockW, 1);
+      // Border
+      ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+      ctx.strokeRect(cx - blockW / 2 + xOff, y, blockW, blockH);
+    }
+    // Count label if more than 0
+    if (count > 0) {
+      ctx.fillStyle = '#FFF';
+      ctx.font = 'bold 6px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(count, cx, baseY + 9);
+    }
+  },
+
   // Draw ingredient icon (small)
   ingredientIcon(ctx, x, y, ingredientId, size) {
     size = size || 10;
@@ -301,44 +334,60 @@ CK.Sprites = {
     if (!ing) return;
     ctx.fillStyle = ing.color;
     ctx.fillRect(x, y, size, size);
-    ctx.strokeStyle = '#666';
+    // Top highlight
+    ctx.fillStyle = 'rgba(255,255,255,0.3)';
+    ctx.fillRect(x, y, size, Math.max(1, size / 3));
+    ctx.strokeStyle = 'rgba(0,0,0,0.3)';
     ctx.strokeRect(x, y, size, size);
   },
 
-  // Draw coin(s) at register
+  // Draw coin stack at register — vertical stack of gold discs
   coins(ctx, px, py, count) {
-    const T = CK.TILE;
     if (count <= 0) return;
-    const numCoins = Math.min(count, 8);
-    for (let i = 0; i < numCoins; i++) {
-      const ox = (i % 3) * 6 + 5;
-      const oy = Math.floor(i / 3) * 6 + 4;
+    const T = CK.TILE;
+    const cx = px + T / 2;
+    const baseY = py + T - 6;
+    const show = Math.min(count, 15);
+    for (let i = 0; i < show; i++) {
+      const y = baseY - i * 2;
+      // Coin disc
       ctx.fillStyle = '#FFD700';
       ctx.beginPath();
-      ctx.arc(px + ox, py + oy, 4, 0, Math.PI * 2);
+      ctx.ellipse(cx, y, 5, 2, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#DAA520';
+      // Highlight
+      ctx.fillStyle = '#FFF8B0';
       ctx.beginPath();
-      ctx.arc(px + ox, py + oy, 4, 0, Math.PI * 2);
+      ctx.ellipse(cx, y - 0.5, 3, 1, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Edge
+      ctx.strokeStyle = '#B8860B';
+      ctx.beginPath();
+      ctx.ellipse(cx, y, 5, 2, 0, 0, Math.PI * 2);
       ctx.stroke();
+    }
+    // Amount label
+    if (count > 0) {
+      ctx.fillStyle = '#FFD700';
+      ctx.font = 'bold 6px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(count > 99 ? '99+' : count, cx, py + T + 7);
     }
   },
 
-  // Station stock display (small icons near station)
+  // Station stock display — a stack per ingredient type, side by side
   stationStock(ctx, px, py, stock) {
-    // stock is {ingredientId: count, ...}
-    let i = 0;
-    for (const [ingId, count] of Object.entries(stock)) {
-      if (count <= 0) continue;
-      const ox = px + CK.TILE + 2;
-      const oy = py + i * 8;
-      this.ingredientIcon(ctx, ox, oy, ingId, 6);
-      ctx.fillStyle = '#333';
-      ctx.font = '6px monospace';
-      ctx.textAlign = 'left';
-      ctx.fillText('x' + count, ox + 8, oy + 6);
-      i++;
-    }
+    const entries = Object.entries(stock).filter(([, c]) => c > 0);
+    if (entries.length === 0) return;
+    const T = CK.TILE;
+    const startX = px + T + 3;
+    entries.forEach(([ingId, count], i) => {
+      const ing = CK.INGREDIENTS[ingId];
+      if (!ing) return;
+      const sx = startX + i * 12;
+      const baseY = py + T - 4;
+      this.itemStack(ctx, sx, baseY, ing.color, count, 12);
+    });
   },
 
   // Floating text effect

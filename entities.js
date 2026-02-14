@@ -70,9 +70,15 @@ CK.Player = {
         }
       } else if (tile && tile.type === CK.T.STATION && this.tray.length > 0) {
         this.standTimer += dt;
-        if (this.standTimer >= 1) {
-          this.standTimer -= 1;
+        if (this.standTimer >= 0.5) {
+          this.standTimer -= 0.5;
           this.depositAtStation(tile.data.station);
+        }
+      } else if (tile && tile.type === CK.T.REGISTER && CK.Customers.pendingCoins > 0) {
+        this.standTimer += dt;
+        if (this.standTimer >= 0.3) {
+          this.standTimer -= 0.3;
+          CK.Game.collectCoins();
         }
       } else {
         this.standTimer = 0;
@@ -147,21 +153,18 @@ CK.Player = {
     const ws = CK.Workers.get(stationId);
     if (!ws) return;
 
-    let deposited = 0;
-    const kept = [];
-    for (const ing of this.tray) {
+    // Deposit one item at a time
+    for (let i = 0; i < this.tray.length; i++) {
+      const ing = this.tray[i];
       const current = ws.stock[ing] || 0;
       if (current < CK.STATION_STOCK_CAP) {
         ws.stock[ing] = current + 1;
-        deposited++;
-      } else {
-        kept.push(ing);
+        this.tray.splice(i, 1);
+        CK.UI.updateTray();
+        const ingData = CK.INGREDIENTS[ing];
+        CK.UI.showFloating(this.px + CK.TILE / 2, this.py, '+' + ingData.name, '#4CAF50');
+        return; // one per call
       }
-    }
-    this.tray = kept;
-    if (deposited > 0) {
-      CK.UI.updateTray();
-      CK.UI.showFloating(this.px + CK.TILE / 2, this.py, '+' + deposited + ' items', '#4CAF50');
     }
   },
 

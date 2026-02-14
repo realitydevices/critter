@@ -202,8 +202,8 @@ CK.UI = {
     if (this.upgradeMenuOpen) {
       if (key === 'ArrowUp' || key === 'w') this.navigateUpgrade('up');
       else if (key === 'ArrowDown' || key === 's') this.navigateUpgrade('down');
-      else if (key === 'Enter' || key === ' ') this.purchaseUpgrade();
-      else if (key === 'Escape') this.hideUpgradeMenu();
+      else if (key === 'ArrowRight' || key === 'd' || key === 'Enter' || key === ' ') this.purchaseUpgrade();
+      else if (key === 'ArrowLeft' || key === 'a' || key === 'Escape') this.hideUpgradeMenu();
       return true; // consumed
     }
     return false;

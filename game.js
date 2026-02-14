@@ -182,14 +182,15 @@ CK.Game = {
 
   collectCoins() {
     if (CK.Customers.pendingCoins > 0) {
-      const amount = CK.Customers.pendingCoins;
-      this.state.coins += amount;
-      CK.Customers.pendingCoins = 0;
+      // Collect a chunk at a time (one per timer tick)
+      const chunk = Math.min(CK.Customers.pendingCoins, 5);
+      this.state.coins += chunk;
+      CK.Customers.pendingCoins -= chunk;
       CK.UI.updateCoins();
       CK.UI.showFloating(
         CK.Player.px + CK.TILE / 2,
         CK.Player.py,
-        '+' + amount + ' coins!',
+        '+' + chunk,
         '#FFD700'
       );
     }
