@@ -83,6 +83,9 @@ CK.Game = {
     this.lastTime = performance.now();
     requestAnimationFrame(t => this.loop(t));
 
+    // Resize on window change
+    window.addEventListener('resize', () => this.fitToScreen());
+
     // Save on tab close
     window.addEventListener('beforeunload', () => this.save());
   },
@@ -90,6 +93,21 @@ CK.Game = {
   resizeCanvas() {
     this.canvas.width = CK.Kitchen.pixelWidth();
     this.canvas.height = CK.Kitchen.pixelHeight();
+    this.fitToScreen();
+  },
+
+  fitToScreen() {
+    const maxH = window.innerHeight - 80; // leave room for title
+    const maxW = window.innerWidth - 40;
+    const scaleX = maxW / this.canvas.width;
+    const scaleY = maxH / this.canvas.height;
+    const scale = Math.max(1, Math.floor(Math.min(scaleX, scaleY)));
+    this.canvas.style.width = (this.canvas.width * scale) + 'px';
+    this.canvas.style.height = (this.canvas.height * scale) + 'px';
+    // Size the wrapper so it takes up the right amount of space
+    const wrapper = document.getElementById('game-wrapper');
+    wrapper.style.width = (this.canvas.width * scale) + 'px';
+    wrapper.style.height = (this.canvas.height * scale) + 'px';
   },
 
   setupInput() {

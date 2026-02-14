@@ -127,15 +127,15 @@ CK.LAYOUTS.stage1 = {
     {x: 2, y: 1, type: CK.T.PANTRY, data: {ingredient: 'bread'}},
     {x: 3, y: 1, type: CK.T.PANTRY, data: {ingredient: 'lettuce'}},
     {x: 4, y: 1, type: CK.T.PANTRY, data: {ingredient: 'cheese'}},
-    // Wall fillers on row 1
-    {x: 5, y: 1, type: CK.T.WALL}, {x: 6, y: 1, type: CK.T.WALL},
-    {x: 7, y: 1, type: CK.T.WALL}, {x: 8, y: 1, type: CK.T.WALL},
+    // Empty bin slots on row 1 (become pantry bins when tier 2 ingredients unlock)
+    {x: 5, y: 1, type: CK.T.FLOOR}, {x: 6, y: 1, type: CK.T.FLOOR},
+    {x: 7, y: 1, type: CK.T.FLOOR}, {x: 8, y: 1, type: CK.T.FLOOR},
 
-    // Row 2 — pantry extension for tier2 (initially wall, replaced on unlock)
-    {x: 1, y: 2, type: CK.T.WALL}, {x: 2, y: 2, type: CK.T.WALL},
-    {x: 3, y: 2, type: CK.T.WALL}, {x: 4, y: 2, type: CK.T.WALL},
-    {x: 5, y: 2, type: CK.T.WALL}, {x: 6, y: 2, type: CK.T.WALL},
-    {x: 7, y: 2, type: CK.T.WALL}, {x: 8, y: 2, type: CK.T.WALL},
+    // Row 2 — walkable path to reach pantry (tier 3 bins replace some of these)
+    {x: 1, y: 2, type: CK.T.PATH}, {x: 2, y: 2, type: CK.T.PATH},
+    {x: 3, y: 2, type: CK.T.PATH}, {x: 4, y: 2, type: CK.T.PATH},
+    {x: 5, y: 2, type: CK.T.PATH}, {x: 6, y: 2, type: CK.T.PATH},
+    {x: 7, y: 2, type: CK.T.PATH}, {x: 8, y: 2, type: CK.T.PATH},
 
     // Row 3 — walkable path
     ...Array.from({length: 8}, (_, i) => ({x: i + 1, y: 3, type: CK.T.PATH})),
