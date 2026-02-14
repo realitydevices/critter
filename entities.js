@@ -64,20 +64,20 @@ CK.Player = {
       const tile = CK.Kitchen.get(this.x, this.y);
       if (tile && tile.type === CK.T.PANTRY) {
         this.standTimer += dt;
-        if (this.standTimer >= 1) {
-          this.standTimer -= 1;
+        if (this.standTimer >= 0.4) {
+          this.standTimer -= 0.4;
           this.pickupIngredient(tile.data.ingredient);
         }
       } else if (tile && tile.type === CK.T.STATION && this.tray.length > 0) {
         this.standTimer += dt;
-        if (this.standTimer >= 0.5) {
-          this.standTimer -= 0.5;
+        if (this.standTimer >= 0.25) {
+          this.standTimer -= 0.25;
           this.depositAtStation(tile.data.station);
         }
       } else if (tile && tile.type === CK.T.REGISTER && CK.Customers.pendingCoins > 0) {
         this.standTimer += dt;
-        if (this.standTimer >= 0.3) {
-          this.standTimer -= 0.3;
+        if (this.standTimer >= 0.15) {
+          this.standTimer -= 0.15;
           CK.Game.collectCoins();
         }
       } else {
@@ -471,7 +471,19 @@ CK.Customers = {
       CK.Sprites.customer(ctx, px, py, c.recipeId, c.happy, c.frame);
 
       if (!c.happy) {
-        CK.Sprites.thoughtBubble(ctx, px, py, c.recipe.name);
+        // Compute which ingredients the station is missing for this order
+        const w = CK.Workers.get(c.recipe.station);
+        const missing = new Set();
+        if (w) {
+          const needed = {};
+          for (const ing of c.recipe.ingredients) {
+            needed[ing] = (needed[ing] || 0) + 1;
+          }
+          for (const [ing, count] of Object.entries(needed)) {
+            if ((w.stock[ing] || 0) < count) missing.add(ing);
+          }
+        }
+        CK.Sprites.thoughtBubble(ctx, px, py, c.recipe.name, c.recipe.ingredients, missing);
       }
     }
 

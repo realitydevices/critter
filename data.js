@@ -7,8 +7,8 @@ CK.TRAY_MAX = 8;
 CK.STATION_STOCK_CAP = 12; // per ingredient type per station
 CK.PLAYER_SPEED = 4; // tiles per second
 CK.WORKER_SPEED = 1; // base cook speed multiplier
-CK.CUSTOMER_SPAWN_BASE = 6; // seconds between spawns (decreases with upgrades)
-CK.MAX_CUSTOMERS = 3; // starting queue size
+CK.CUSTOMER_SPAWN_BASE = 3.5; // seconds between spawns (decreases with upgrades)
+CK.MAX_CUSTOMERS = 5; // starting queue size
 CK.SAVE_INTERVAL = 30000;
 
 // Tile types
@@ -173,7 +173,7 @@ CK.LAYOUTS.stage1 = {
     {x: 7, y: 8, type: CK.T.FLOOR}, {x: 8, y: 8, type: CK.T.FLOOR},
   ],
   playerStart: {x: 4, y: 5},
-  customerSlots: [{x: 3, y: 6}, {x: 4, y: 6}, {x: 5, y: 6}],
+  customerSlots: [{x: 3, y: 6}, {x: 4, y: 6}, {x: 5, y: 6}, {x: 6, y: 6}, {x: 7, y: 6}],
 };
 
 // Expansion patches — tiles to add/replace when upgrades are purchased

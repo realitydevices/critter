@@ -113,20 +113,21 @@ CK.UI = {
   },
 
   getAvailableUpgrades() {
-    return CK.UPGRADES.filter(up => {
-      // Already purchased?
+    const coins = CK.Game.state.coins;
+    const list = CK.UPGRADES.filter(up => {
       if (CK.Game.state.purchased.includes(up.id)) return false;
-
-      // Dependencies
-      if (up.type === 'ingredient') {
-        // Tier 2 ingredients need no prereqs beyond cost
-        // Tier 3 might need their station
-      }
       if (up.id === 'tray2' && !CK.Game.state.purchased.includes('tray1')) return false;
       if (up.id === 'maxcust2' && !CK.Game.state.purchased.includes('maxcust1')) return false;
-
       return true;
     });
+    // Sort: affordable first, then by cost ascending
+    list.sort((a, b) => {
+      const aAfford = coins >= a.cost ? 0 : 1;
+      const bAfford = coins >= b.cost ? 0 : 1;
+      if (aAfford !== bAfford) return aAfford - bAfford;
+      return a.cost - b.cost;
+    });
+    return list;
   },
 
   navigateUpgrade(dir) {
@@ -155,7 +156,7 @@ CK.UI = {
     CK.Game.state.purchased.push(up.id);
     CK.Game.applyUpgrade(up);
     this.updateCoins();
-    this.renderUpgradeMenu();
+    this.hideUpgradeMenu();
     this.showMessage('Purchased: ' + up.name, 2000);
   },
 

@@ -266,36 +266,76 @@ CK.Sprites = {
     }
   },
 
-  // Thought bubble showing desired recipe
-  thoughtBubble(ctx, px, py, recipeName) {
+  // Thought bubble showing recipe ingredients and what's missing
+  thoughtBubble(ctx, px, py, recipeName, ingredients, missingSet) {
     const T = CK.TILE;
     const cx = px + T / 2;
-    const bubbleY = py - 22;
+    const ingCount = ingredients ? ingredients.length : 0;
+    const bubbleW = Math.max(20, ingCount * 9 + 6);
+    const bubbleH = 22;
+    const bubbleX = cx - bubbleW / 2;
+    const bubbleY = py - 30;
 
-    // Bubble
+    // Bubble background
     ctx.fillStyle = '#FFF';
     ctx.strokeStyle = '#999';
     ctx.lineWidth = 1;
-
-    // Main bubble
     ctx.beginPath();
-    ctx.arc(cx, bubbleY, 12, 0, Math.PI * 2);
+    ctx.roundRect(bubbleX, bubbleY, bubbleW, bubbleH, 4);
     ctx.fill();
     ctx.stroke();
 
-    // Tail dots
+    // Tail
+    ctx.fillStyle = '#FFF';
     ctx.beginPath();
-    ctx.arc(cx - 2, bubbleY + 14, 2, 0, Math.PI * 2);
+    ctx.moveTo(cx - 3, bubbleY + bubbleH);
+    ctx.lineTo(cx, bubbleY + bubbleH + 5);
+    ctx.lineTo(cx + 3, bubbleY + bubbleH);
     ctx.fill();
+    ctx.strokeStyle = '#999';
+    ctx.beginPath();
+    ctx.moveTo(cx - 3, bubbleY + bubbleH);
+    ctx.lineTo(cx, bubbleY + bubbleH + 5);
+    ctx.lineTo(cx + 3, bubbleY + bubbleH);
     ctx.stroke();
 
-    // Recipe text
-    if (recipeName) {
-      ctx.fillStyle = '#333';
-      ctx.font = '5px monospace';
-      ctx.textAlign = 'center';
-      const short = recipeName.length > 8 ? recipeName.slice(0, 7) + '.' : recipeName;
-      ctx.fillText(short, cx, bubbleY + 2);
+    // Ingredient icons inside bubble
+    if (ingredients) {
+      const startX = cx - (ingCount * 9) / 2 + 1;
+      for (let i = 0; i < ingCount; i++) {
+        const ing = ingredients[i];
+        const ingData = CK.INGREDIENTS[ing];
+        if (!ingData) continue;
+        const ix = startX + i * 9;
+        const iy = bubbleY + 3;
+        const isMissing = missingSet && missingSet.has(ing);
+
+        // Ingredient square
+        ctx.fillStyle = ingData.color;
+        ctx.fillRect(ix, iy, 7, 7);
+        ctx.strokeStyle = isMissing ? '#FF0000' : '#4CAF50';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(ix, iy, 7, 7);
+
+        // Red X over missing ingredients
+        if (isMissing) {
+          ctx.strokeStyle = '#FF0000';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(ix + 1, iy + 1);
+          ctx.lineTo(ix + 6, iy + 6);
+          ctx.moveTo(ix + 6, iy + 1);
+          ctx.lineTo(ix + 1, iy + 6);
+          ctx.stroke();
+          ctx.lineWidth = 1;
+        }
+
+        // Ingredient initial below
+        ctx.fillStyle = '#666';
+        ctx.font = '5px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(ingData.name[0], ix + 3.5, iy + 15);
+      }
     }
   },
 

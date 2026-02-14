@@ -54,15 +54,21 @@
 
   .hud-row {
     background: rgba(0, 0, 0, 0.75);
-    padding: 6px 12px;
-    border-radius: 6px;
-    font-size: 14px;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 22px;
     border: 1px solid #444;
+  }
+
+  #coins {
+    font-size: 32px;
+    font-weight: bold;
+    color: #FFD700;
   }
 
   .hud-label {
     color: #AAA;
-    font-size: 11px;
+    font-size: 16px;
     text-transform: uppercase;
     letter-spacing: 1px;
   }
@@ -70,21 +76,21 @@
   #tray {
     display: flex;
     flex-wrap: wrap;
-    gap: 3px;
-    margin-top: 3px;
+    gap: 4px;
+    margin-top: 5px;
   }
 
   .tray-item {
-    padding: 2px 5px;
-    border-radius: 3px;
-    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 16px;
     border: 1px solid #666;
   }
 
   .empty {
     color: #666;
     font-style: italic;
-    font-size: 11px;
+    font-size: 16px;
   }
 
   /* Upgrade menu */
@@ -99,26 +105,26 @@
     border-radius: 12px;
     padding: 20px;
     z-index: 200;
-    min-width: 420px;
+    min-width: 550px;
     max-width: 90vw;
-    max-height: 80vh;
+    max-height: 85vh;
     overflow-y: auto;
   }
 
   #upgrade-menu h2 {
     color: #FFD700;
     text-align: center;
-    margin-bottom: 16px;
-    font-size: 28px;
+    margin-bottom: 24px;
+    font-size: 48px;
   }
 
   .upgrade-item {
-    padding: 14px 18px;
-    margin: 6px 0;
-    border: 2px solid #444;
-    border-radius: 8px;
+    padding: 22px 28px;
+    margin: 10px 0;
+    border: 3px solid #444;
+    border-radius: 12px;
     cursor: pointer;
-    transition: background 0.15s;
+    transition: background 0.15s, opacity 0.15s;
   }
 
   .upgrade-item.selected {
@@ -127,39 +133,40 @@
   }
 
   .upgrade-item.too-expensive {
-    opacity: 0.5;
+    opacity: 0.25;
+    border-color: #333;
   }
 
   .upgrade-name {
     font-weight: bold;
     color: #F0E0C0;
-    font-size: 22px;
+    font-size: 36px;
   }
 
   .upgrade-desc {
     color: #AAA;
-    font-size: 16px;
-    margin-top: 4px;
+    font-size: 26px;
+    margin-top: 8px;
   }
 
   .upgrade-cost {
     color: #FFD700;
-    font-size: 18px;
+    font-size: 30px;
     font-weight: bold;
-    margin-top: 6px;
+    margin-top: 10px;
   }
 
   .upgrade-empty {
     text-align: center;
     color: #888;
-    padding: 24px;
-    font-size: 20px;
+    padding: 36px;
+    font-size: 34px;
   }
 
   .upgrade-hint {
     text-align: center;
     color: #666;
-    font-size: 16px;
+    font-size: 26px;
     margin-top: 16px;
   }
 
@@ -250,9 +257,9 @@
     transform: translateX(-50%);
     background: rgba(0, 0, 0, 0.85);
     color: #FFD700;
-    padding: 10px 20px;
-    border-radius: 8px;
-    font-size: 14px;
+    padding: 14px 28px;
+    border-radius: 10px;
+    font-size: 22px;
     z-index: 250;
     border: 1px solid #FFD700;
     transition: opacity 0.3s;
@@ -265,7 +272,7 @@
     bottom: 10px;
     left: 10px;
     color: #555;
-    font-size: 11px;
+    font-size: 16px;
     z-index: 50;
   }
 
