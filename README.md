@@ -44,7 +44,18 @@ Progress auto-saves to localStorage every 30 seconds and on tab close. Click "Re
 
 ## Tech
 
-Pure HTML/CSS/JS + Canvas. No frameworks, no build step, no dependencies. Pixel art drawn with canvas primitives (rectangles, arcs). Canvas auto-scales to fit your screen.
+Pure HTML/CSS/JS + Canvas. No frameworks, no build step. Pixel art drawn with canvas primitives (rectangles, arcs). Canvas auto-scales to fit your screen.
+
+### Dev Dependencies
+
+- **[Playwright](https://playwright.dev/)** — Browser automation for testing
+
+Install with:
+
+```
+npm install
+npx playwright install chromium
+```
 
 ## Files
 

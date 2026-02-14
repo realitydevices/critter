@@ -1,0 +1,16 @@
+{
+  "name": "idle",
+  "version": "1.0.0",
+  "description": "A cozy browser-based kitchen game. You play as a cute animal running around a top-down pixel art kitchen — collecting ingredients, stocking workstations, and keeping the orders flowing. Workers handle the cooking; your job is the supply chain.",
+  "main": "data.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "playwright": "^1.58.2"
+  }
+}
