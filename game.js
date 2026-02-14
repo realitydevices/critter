@@ -1,0 +1,262 @@
+// game.js — Game loop (rAF + delta time), state management, input, save/load
+window.CK = window.CK || {};
+
+CK.Game = {
+  canvas: null,
+  ctx: null,
+  lastTime: 0,
+  paused: false,
+  keys: {up: false, down: false, left: false, right: false},
+  state: {
+    coins: 0,
+    charId: null,       // null = needs character select
+    purchased: [],      // upgrade ids
+    unlockedStations: ['prep'],
+    unlockedIngredients: [], // tier 2+ ingredient ids
+    trayCapacity: CK.TRAY_START,
+    maxCustomers: CK.MAX_CUSTOMERS,
+    spawnInterval: CK.CUSTOMER_SPAWN_BASE,
+    sellBonus: 0,
+    playerX: null,
+    playerY: null,
+    workerStocks: {},   // stationId → stock
+    pendingCoins: 0,
+  },
+  saveTimer: 0,
+
+  init() {
+    this.canvas = document.getElementById('game-canvas');
+    this.ctx = this.canvas.getContext('2d');
+
+    // Try to load saved game
+    const loaded = this.load();
+
+    // Build kitchen
+    CK.Kitchen.init('stage1');
+
+    if (loaded) {
+      // Re-apply all purchased upgrades to rebuild kitchen state
+      for (const upId of this.state.purchased) {
+        const up = CK.UPGRADES.find(u => u.id === upId);
+        if (up) this.applyUpgrade(up, true); // silent
+      }
+    }
+
+    // Size canvas
+    this.resizeCanvas();
+
+    // Init workers for unlocked stations
+    CK.Workers.init();
+    for (const sid of this.state.unlockedStations) {
+      CK.Workers.add(sid);
+      // Restore stock if saved
+      if (this.state.workerStocks[sid]) {
+        CK.Workers.get(sid).stock = {...this.state.workerStocks[sid]};
+      }
+    }
+
+    // Init customers
+    CK.Customers.init();
+    CK.Customers.maxQueue = this.state.maxCustomers;
+    CK.Customers.spawnInterval = this.state.spawnInterval;
+    CK.Customers.pendingCoins = this.state.pendingCoins || 0;
+
+    // Init player
+    const layout = CK.LAYOUTS.stage1;
+    const startX = this.state.playerX != null ? this.state.playerX : layout.playerStart.x;
+    const startY = this.state.playerY != null ? this.state.playerY : layout.playerStart.y;
+    CK.Player.init(this.state.charId || 'cat', startX, startY);
+    CK.Player.trayCapacity = this.state.trayCapacity;
+
+    // Init UI
+    CK.UI.init();
+
+    // Setup input
+    this.setupInput();
+
+    // Show character select if first time
+    if (!this.state.charId) {
+      CK.UI.showCharSelect();
+    }
+
+    // Start loop
+    this.lastTime = performance.now();
+    requestAnimationFrame(t => this.loop(t));
+
+    // Save on tab close
+    window.addEventListener('beforeunload', () => this.save());
+  },
+
+  resizeCanvas() {
+    this.canvas.width = CK.Kitchen.pixelWidth();
+    this.canvas.height = CK.Kitchen.pixelHeight();
+  },
+
+  setupInput() {
+    const keyMap = {
+      'ArrowUp': 'up', 'w': 'up', 'W': 'up',
+      'ArrowDown': 'down', 's': 'down', 'S': 'down',
+      'ArrowLeft': 'left', 'a': 'left', 'A': 'left',
+      'ArrowRight': 'right', 'd': 'right', 'D': 'right',
+    };
+
+    document.addEventListener('keydown', e => {
+      // Let UI handle first
+      if (CK.UI.handleKey(e.key)) {
+        e.preventDefault();
+        return;
+      }
+
+      if (keyMap[e.key]) {
+        this.keys[keyMap[e.key]] = true;
+        e.preventDefault();
+      }
+
+      // Escape to close upgrade menu
+      if (e.key === 'Escape' && CK.UI.upgradeMenuOpen) {
+        CK.UI.hideUpgradeMenu();
+        e.preventDefault();
+      }
+    });
+
+    document.addEventListener('keyup', e => {
+      if (keyMap[e.key]) {
+        this.keys[keyMap[e.key]] = false;
+      }
+    });
+  },
+
+  loop(time) {
+    const dt = Math.min((time - this.lastTime) / 1000, 0.1); // cap at 100ms
+    this.lastTime = time;
+
+    if (!this.paused) {
+      this.update(dt);
+    }
+    this.render();
+
+    // Auto-save timer
+    this.saveTimer += dt * 1000;
+    if (this.saveTimer >= CK.SAVE_INTERVAL) {
+      this.saveTimer = 0;
+      this.save();
+    }
+
+    requestAnimationFrame(t => this.loop(t));
+  },
+
+  update(dt) {
+    CK.Player.update(dt, this.keys);
+    CK.Workers.update(dt);
+    CK.Customers.update(dt);
+  },
+
+  render() {
+    const ctx = this.ctx;
+    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+    // Render layers
+    CK.Kitchen.render(ctx);
+    CK.Workers.render(ctx);
+    CK.Customers.render(ctx);
+    CK.Player.render(ctx);
+  },
+
+  collectCoins() {
+    if (CK.Customers.pendingCoins > 0) {
+      const amount = CK.Customers.pendingCoins;
+      this.state.coins += amount;
+      CK.Customers.pendingCoins = 0;
+      CK.UI.updateCoins();
+      CK.UI.showFloating(
+        CK.Player.px + CK.TILE / 2,
+        CK.Player.py,
+        '+' + amount + ' coins!',
+        '#FFD700'
+      );
+    }
+  },
+
+  applyUpgrade(up, silent) {
+    switch (up.type) {
+      case 'station':
+        if (!this.state.unlockedStations.includes(up.target)) {
+          this.state.unlockedStations.push(up.target);
+        }
+        CK.Kitchen.applyExpansion(up.target);
+        CK.Workers.add(up.target);
+        this.resizeCanvas();
+        break;
+
+      case 'tray':
+        this.state.trayCapacity = up.value;
+        CK.Player.trayCapacity = up.value;
+        break;
+
+      case 'ingredient':
+        if (!this.state.unlockedIngredients.includes(up.target)) {
+          this.state.unlockedIngredients.push(up.target);
+        }
+        CK.Kitchen.addPantryBin(up.target);
+        break;
+
+      case 'maxcust':
+        this.state.maxCustomers = up.value;
+        CK.Customers.maxQueue = up.value;
+        break;
+
+      case 'spawnrate':
+        this.state.spawnInterval = up.value;
+        CK.Customers.spawnInterval = up.value;
+        break;
+    }
+
+    if (!silent) {
+      CK.UI.updateTray();
+      CK.UI.updateCoins();
+    }
+  },
+
+  // ─── Save / Load ──────────────────────────────────────
+  save() {
+    // Snapshot worker stocks
+    this.state.workerStocks = {};
+    for (const [sid, w] of Object.entries(CK.Workers.workers)) {
+      this.state.workerStocks[sid] = {...w.stock};
+    }
+    this.state.playerX = CK.Player.x;
+    this.state.playerY = CK.Player.y;
+    this.state.pendingCoins = CK.Customers.pendingCoins;
+
+    try {
+      localStorage.setItem('critter_kitchen_save', JSON.stringify(this.state));
+    } catch (e) {
+      // localStorage might be full or unavailable
+    }
+  },
+
+  load() {
+    try {
+      const data = localStorage.getItem('critter_kitchen_save');
+      if (data) {
+        const saved = JSON.parse(data);
+        // Merge with defaults
+        this.state = {...this.state, ...saved};
+        return true;
+      }
+    } catch (e) {
+      // corrupt save, ignore
+    }
+    return false;
+  },
+
+  resetSave() {
+    localStorage.removeItem('critter_kitchen_save');
+    location.reload();
+  },
+};
+
+// Boot
+window.addEventListener('DOMContentLoaded', () => {
+  CK.Game.init();
+});
