@@ -13,6 +13,7 @@ CK.Player = {
   charId: 'cat',
   frame: 0,
   pendingDir: null,      // queued direction for continuous movement
+  standTimer: 0,         // time spent standing on current tile
 
   init(charId, startX, startY) {
     this.charId = charId || 'cat';
@@ -27,6 +28,7 @@ CK.Player = {
     this.trayCapacity = CK.TRAY_START;
     this.frame = 0;
     this.pendingDir = null;
+    this.standTimer = 0;
   },
 
   update(dt, keys) {
@@ -48,6 +50,7 @@ CK.Player = {
         this.x = this.targetX;
         this.y = this.targetY;
         this.moving = false;
+        this.standTimer = 0;
         // Trigger tile interaction
         this.onArrive();
       } else {
@@ -57,6 +60,24 @@ CK.Player = {
     }
 
     if (!this.moving) {
+      // Repeat interaction while standing on pantry or station tiles
+      const tile = CK.Kitchen.get(this.x, this.y);
+      if (tile && tile.type === CK.T.PANTRY) {
+        this.standTimer += dt;
+        if (this.standTimer >= 1) {
+          this.standTimer -= 1;
+          this.pickupIngredient(tile.data.ingredient);
+        }
+      } else if (tile && tile.type === CK.T.STATION && this.tray.length > 0) {
+        this.standTimer += dt;
+        if (this.standTimer >= 1) {
+          this.standTimer -= 1;
+          this.depositAtStation(tile.data.station);
+        }
+      } else {
+        this.standTimer = 0;
+      }
+
       // Check for held direction (continuous movement)
       let dir = null;
       if (keys.up) dir = 'up';
