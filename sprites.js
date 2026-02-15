@@ -38,13 +38,15 @@ CK.Sprites = {
       case CK.T.PANTRY:
         ctx.fillStyle = '#E8D5B7';
         ctx.fillRect(px, py, T, T);
-        // bin
-        const ing = data && data.ingredient;
-        const ingData = ing && CK.INGREDIENTS[ing];
-        ctx.fillStyle = ingData ? ingData.color : '#AAA';
-        ctx.fillRect(px + 4, py + 4, T - 8, T - 8);
+        // bin border
         ctx.strokeStyle = '#7B6B5F';
         ctx.strokeRect(px + 4, py + 4, T - 8, T - 8);
+        // ingredient icon
+        const ing = data && data.ingredient;
+        const ingData = ing && CK.INGREDIENTS[ing];
+        if (ing) {
+          this.ingredientIcon(ctx, px + 4, py + 4, ing, T - 8);
+        }
         // label
         if (ingData) {
           ctx.fillStyle = '#333';
@@ -177,18 +179,11 @@ CK.Sprites = {
 
     // Carrying indicator — stacked items on head
     if (carrying && carrying.length > 0) {
-      const baseY = by - 13;
+      const baseY = by - 14;
       const show = Math.min(carrying.length, 8);
       for (let i = 0; i < show; i++) {
-        const ingData = CK.INGREDIENTS[carrying[i]];
-        const color = ingData ? ingData.color : '#CCC';
-        const iy = baseY - i * 3;
-        ctx.fillStyle = color;
-        ctx.fillRect(cx - 4, iy, 8, 3);
-        ctx.fillStyle = 'rgba(255,255,255,0.25)';
-        ctx.fillRect(cx - 4, iy, 8, 1);
-        ctx.strokeStyle = 'rgba(0,0,0,0.3)';
-        ctx.strokeRect(cx - 4, iy, 8, 3);
+        const iy = baseY - i * 7;
+        CK.Sprites.ingredientIcon(ctx, cx - 3, iy, carrying[i], 6);
       }
     }
   },
@@ -310,9 +305,9 @@ CK.Sprites = {
         const iy = bubbleY + 3;
         const isMissing = missingSet && missingSet.has(ing);
 
-        // Ingredient square
-        ctx.fillStyle = ingData.color;
-        ctx.fillRect(ix, iy, 7, 7);
+        this.ingredientIcon(ctx, ix, iy, ing, 7);
+
+        // Status border
         ctx.strokeStyle = isMissing ? '#FF0000' : '#4CAF50';
         ctx.lineWidth = 1;
         ctx.strokeRect(ix, iy, 7, 7);
@@ -367,14 +362,19 @@ CK.Sprites = {
     }
   },
 
-  // Draw ingredient icon (small)
+  // Draw ingredient icon (small) — uses image if available, color square fallback
   ingredientIcon(ctx, x, y, ingredientId, size) {
     size = size || 10;
+    const img = CK.Assets.getIngredient(ingredientId);
+    if (img) {
+      ctx.drawImage(img, x, y, size, size);
+      return;
+    }
+    // Fallback: color square
     const ing = CK.INGREDIENTS[ingredientId];
     if (!ing) return;
     ctx.fillStyle = ing.color;
     ctx.fillRect(x, y, size, size);
-    // Top highlight
     ctx.fillStyle = 'rgba(255,255,255,0.3)';
     ctx.fillRect(x, y, size, Math.max(1, size / 3));
     ctx.strokeStyle = 'rgba(0,0,0,0.3)';
@@ -415,18 +415,20 @@ CK.Sprites = {
     }
   },
 
-  // Station stock display — a stack per ingredient type, side by side
+  // Station stock display — icon + count per ingredient type, side by side
   stationStock(ctx, px, py, stock) {
     const entries = Object.entries(stock).filter(([, c]) => c > 0);
     if (entries.length === 0) return;
     const T = CK.TILE;
     const startX = px + T + 3;
     entries.forEach(([ingId, count], i) => {
-      const ing = CK.INGREDIENTS[ingId];
-      if (!ing) return;
-      const sx = startX + i * 12;
-      const baseY = py + T - 4;
-      this.itemStack(ctx, sx, baseY, ing.color, count, 12);
+      const sx = startX + i * 14;
+      const iy = py + T - 12;
+      this.ingredientIcon(ctx, sx - 4, iy, ingId, 8);
+      ctx.fillStyle = '#FFF';
+      ctx.font = 'bold 6px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(count, sx, iy + 14);
     });
   },
 

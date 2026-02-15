@@ -32,6 +32,9 @@ CK.Game = {
     // Try to load saved game
     const loaded = this.load();
 
+    // Load image assets (non-blocking — color fallbacks until loaded)
+    CK.Assets.load();
+
     // Build kitchen
     CK.Kitchen.init('stage1');
 
