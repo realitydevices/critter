@@ -90,6 +90,20 @@ CK.UPGRADES = [
 ];
 
 // Player character options
+// Precompute valid ingredients per station (derived from recipes)
+CK.STATION_INGREDIENTS = {};
+(function() {
+  for (const [sid] of Object.entries(CK.STATIONS)) {
+    const ings = new Set();
+    for (const recipe of Object.values(CK.RECIPES)) {
+      if (recipe.station === sid) {
+        for (const ing of recipe.ingredients) ings.add(ing);
+      }
+    }
+    CK.STATION_INGREDIENTS[sid] = ings;
+  }
+})();
+
 CK.PLAYER_CHARS = {
   cat:       { name: 'Cat',       bodyColor: '#F4A460', earColor: '#D2691E' },
   fox:       { name: 'Fox',       bodyColor: '#E25822', earColor: '#FF8C00' },
@@ -173,7 +187,9 @@ CK.LAYOUTS.stage1 = {
     {x: 7, y: 8, type: CK.T.FLOOR}, {x: 8, y: 8, type: CK.T.FLOOR},
   ],
   playerStart: {x: 4, y: 5},
-  customerSlots: [{x: 3, y: 6}, {x: 4, y: 6}, {x: 5, y: 6}, {x: 6, y: 6}, {x: 7, y: 6}],
+  customerSlots: {
+    prep: [{x: 1, y: 6}, {x: 2, y: 6}],
+  },
 };
 
 // Expansion patches — tiles to add/replace when upgrades are purchased
@@ -182,25 +198,25 @@ CK.EXPANSIONS = {
     tiles: [
       {x: 4, y: 4, type: CK.T.STATION, data: {station: 'oven'}},
     ],
-    customerSlots: [{x: 6, y: 6}],
+    customerSlots: { oven: [{x: 4, y: 6}, {x: 5, y: 6}] },
   },
   grill: {
     tiles: [
       {x: 6, y: 4, type: CK.T.STATION, data: {station: 'grill'}},
     ],
-    customerSlots: [{x: 7, y: 6}],
+    customerSlots: { grill: [{x: 6, y: 6}, {x: 7, y: 6}] },
   },
   stove: {
     tiles: [
       {x: 8, y: 4, type: CK.T.STATION, data: {station: 'stove'}},
     ],
-    customerSlots: [],
+    customerSlots: { stove: [{x: 8, y: 6}] },
   },
   sushi: {
     tiles: [
       {x: 2, y: 4, type: CK.T.STATION, data: {station: 'sushi'}},
     ],
-    customerSlots: [],
+    customerSlots: { sushi: [{x: 3, y: 6}] },
   },
 };
 
@@ -215,3 +231,29 @@ CK.INGREDIENT_TILES = {
   chocolate: {x: 3, y: 2},
   cream:     {x: 4, y: 2},
 };
+
+// Station level upgrades (levels 2-5)
+(function() {
+  const costs = {
+    prep:  [150, 400, 1000, 2500],
+    oven:  [200, 500, 1200, 3000],
+    grill: [300, 750, 1800, 4500],
+    stove: [450, 1100, 2700, 6500],
+    sushi: [600, 1500, 3600, 9000],
+  };
+  for (const [sid, levelCosts] of Object.entries(costs)) {
+    const sdata = CK.STATIONS[sid];
+    for (let i = 0; i < levelCosts.length; i++) {
+      const lv = i + 2;
+      CK.UPGRADES.push({
+        id: `${sid}_lv${lv}`,
+        name: `${sdata.name} Lv.${lv}`,
+        cost: levelCosts[i],
+        type: 'station_level',
+        target: sid,
+        level: lv,
+        desc: '-15% cook time, +10% sell',
+      });
+    }
+  }
+})();

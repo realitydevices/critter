@@ -114,10 +114,17 @@ CK.UI = {
 
   getAvailableUpgrades() {
     const coins = CK.Game.state.coins;
+    const levels = CK.Game.state.stationLevels || {};
     const list = CK.UPGRADES.filter(up => {
       if (CK.Game.state.purchased.includes(up.id)) return false;
       if (up.id === 'tray2' && !CK.Game.state.purchased.includes('tray1')) return false;
       if (up.id === 'maxcust2' && !CK.Game.state.purchased.includes('maxcust1')) return false;
+      // Station level upgrades: station must be unlocked, and must be the next level
+      if (up.type === 'station_level') {
+        if (!CK.Game.state.unlockedStations.includes(up.target)) return false;
+        const currentLevel = levels[up.target] || 1;
+        if (up.level !== currentLevel + 1) return false;
+      }
       return true;
     });
     // Sort: affordable first, then by cost ascending

@@ -20,6 +20,7 @@ CK.Game = {
     playerX: null,
     playerY: null,
     workerStocks: {},   // stationId → stock
+    stationLevels: {},  // stationId → level (1-5)
     pendingCoins: 0,
   },
   saveTimer: 0,
@@ -227,6 +228,11 @@ CK.Game = {
       case 'spawnrate':
         this.state.spawnInterval = up.value;
         CK.Customers.spawnInterval = up.value;
+        break;
+
+      case 'station_level':
+        if (!this.state.stationLevels) this.state.stationLevels = {};
+        this.state.stationLevels[up.target] = up.level;
         break;
     }
 

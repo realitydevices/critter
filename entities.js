@@ -152,10 +152,12 @@ CK.Player = {
     if (this.tray.length === 0) return;
     const ws = CK.Workers.get(stationId);
     if (!ws) return;
+    const validIngs = CK.STATION_INGREDIENTS[stationId];
 
-    // Deposit one item at a time
+    // Deposit one item at a time — only ingredients this station uses
     for (let i = 0; i < this.tray.length; i++) {
       const ing = this.tray[i];
+      if (!validIngs || !validIngs.has(ing)) continue;
       const current = ws.stock[ing] || 0;
       if (current < CK.STATION_STOCK_CAP) {
         ws.stock[ing] = current + 1;
@@ -294,7 +296,9 @@ CK.Workers = {
       w.stock[ing] -= count;
       if (w.stock[ing] <= 0) delete w.stock[ing];
     }
-    w.cookTime = recipe.time;
+    // Station level reduces cook time by 15% per level above 1
+    const level = (CK.Game.state.stationLevels || {})[w.stationId] || 1;
+    w.cookTime = recipe.time * Math.pow(0.85, level - 1);
     w.cookProgress = 0;
     w.state = 'COOKING';
   },
@@ -373,28 +377,34 @@ CK.Customers = {
   },
 
   spawnCustomer() {
-    // Pick a random recipe that can be cooked at an active station
+    // Pick a random recipe whose station has an open customer slot
     const available = this.getAvailableRecipes();
     if (available.length === 0) return;
 
-    const recipeId = available[Math.floor(Math.random() * available.length)];
+    // Filter to recipes whose station has an open slot
+    const spawnable = available.filter(recipeId => {
+      const stationId = CK.RECIPES[recipeId].station;
+      return this.findOpenSlotForStation(stationId) !== null;
+    });
+    if (spawnable.length === 0) return;
+
+    const recipeId = spawnable[Math.floor(Math.random() * spawnable.length)];
     const recipe = CK.RECIPES[recipeId];
+    const stationId = recipe.station;
+    const slot = this.findOpenSlotForStation(stationId);
+    if (!slot) return;
 
-    // Find an open customer slot
-    const slotIdx = this.findOpenSlot();
-    if (slotIdx === -1) return;
-
-    const slot = CK.Kitchen.customerSlots[slotIdx];
     this.queue.push({
       id: this.nextId++,
       recipeId,
       recipe,
-      slotIdx,
+      stationId,
+      slotKey: slot.key,
       x: slot.x,
       y: slot.y,
       happy: false,
       happyTimer: 0,
-      assigned: false, // whether a worker has claimed this order
+      assigned: false,
       frame: Math.random() * 100 | 0,
     });
   },
@@ -405,9 +415,7 @@ CK.Customers = {
     const unlockedStations = CK.Game.state.unlockedStations;
 
     for (const [id, recipe] of Object.entries(CK.RECIPES)) {
-      // Station must be unlocked
       if (!unlockedStations.includes(recipe.station)) continue;
-      // All ingredients must be unlocked
       const allUnlocked = recipe.ingredients.every(ing => {
         const data = CK.INGREDIENTS[ing];
         return data.tier === 1 || unlockedIngredients.includes(ing);
@@ -417,12 +425,17 @@ CK.Customers = {
     return result;
   },
 
-  findOpenSlot() {
-    const usedSlots = new Set(this.queue.map(c => c.slotIdx));
-    for (let i = 0; i < CK.Kitchen.customerSlots.length; i++) {
-      if (!usedSlots.has(i)) return i;
+  findOpenSlotForStation(stationId) {
+    const slots = CK.Kitchen.customerSlots[stationId];
+    if (!slots || slots.length === 0) return null;
+    const usedKeys = new Set(this.queue.map(c => c.slotKey));
+    for (let i = 0; i < slots.length; i++) {
+      const key = stationId + ':' + i;
+      if (!usedKeys.has(key)) {
+        return { key, x: slots[i].x, y: slots[i].y };
+      }
     }
-    return -1;
+    return null;
   },
 
   findOrderForStation(stationId) {
@@ -443,21 +456,20 @@ CK.Customers = {
     customer.happy = true;
     customer.happyTimer = 1.2;
 
-    // Add coins to register
-    const value = Math.floor(recipe.value * (1 + (CK.Game.state.sellBonus || 0)));
+    // Station level increases sell value by 10% per level above 1
+    const level = (CK.Game.state.stationLevels || {})[customer.stationId] || 1;
+    const valueMult = 1 + 0.1 * (level - 1);
+    const value = Math.floor(recipe.value * valueMult * (1 + (CK.Game.state.sellBonus || 0)));
     this.pendingCoins += value;
 
-    // Floating coin text
-    const slot = CK.Kitchen.customerSlots[customer.slotIdx];
-    if (slot) {
-      this.floatingTexts.push({
-        x: slot.x * CK.TILE + CK.TILE / 2,
-        y: slot.y * CK.TILE,
-        text: '+' + value,
-        color: '#FFD700',
-        life: 1.5,
-      });
-    }
+    // Floating coin text at customer position
+    this.floatingTexts.push({
+      x: customer.x * CK.TILE + CK.TILE / 2,
+      y: customer.y * CK.TILE,
+      text: '+' + value,
+      color: '#FFD700',
+      life: 1.5,
+    });
 
     CK.UI.updateCoins();
   },

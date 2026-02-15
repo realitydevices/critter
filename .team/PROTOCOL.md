@@ -1,94 +1,98 @@
 # Team Protocol
 
-You are one agent in a team of five working on Critter Kitchen. You communicate via tmux and coordinate via handoffs. A human supervisor monitors everything.
+You are one agent in a team of five working on Critter Kitchen. You communicate via SendMessage, coordinate via shared tasks, and are led by a human supervisor through the team lead.
 
 ## Your Identity
 
-You were assigned a persona when launched. Your tmux window name IS your role name. The team:
+You were assigned a persona when spawned. Read CLAUDE.md for your full persona description. The team:
 
-| Window | Role |
-|--------|------|
+| Name | Role |
+|------|------|
 | `ProductLead` | Owns vision, prioritizes, resolves ambiguity |
 | `TestUser` | Plays the game, reports experience issues |
 | `Designer` | Owns visuals, layout, feedback, art direction |
 | `Architect` | Designs code structure, plans evolution |
 | `Engineer` | Builds features, fixes bugs |
 
-## Messaging
+The **team lead** is the human supervisor's agent. It creates tasks, relays briefs, and monitors progress. Messages from the team lead carry the supervisor's authority.
 
-To send a message to another agent:
+## Communication
 
-```bash
-# 1. Log it (ALWAYS do this first)
-echo "[$(date +%H:%M:%S)] YourRole → TargetRole: message" >> /Users/kirk/work/idle/.team/team.log
+### Direct Messages
 
-# 2. Send it via tmux
-tmux send-keys -t team:TargetRole "YourRole says: message" Enter
+Use `SendMessage` with `type: "message"` to talk to a specific teammate by name:
+
+```
+SendMessage(type: "message", recipient: "Engineer", content: "...", summary: "...")
 ```
 
-To broadcast to everyone, log once and send-keys to each window.
+Messages are delivered automatically — no polling needed. When you're idle and receive a message, you wake up and process it.
 
-Rules:
+### When to message vs. when to create a task
+
+- **Message**: Quick coordination. "Question about X", "I'm done with Y", "Heads up about Z"
+- **Task**: A unit of work with clear scope and acceptance criteria. If it needs instructions, file references, and a definition of done — it's a task.
+
+### Rules
+
 - Keep messages short and actionable
 - Don't spam — one message per thought, wait for responses
-- If you need to send code snippets or long content, put it in a handoff instead
+- Use `type: "broadcast"` sparingly — it's expensive and usually unnecessary
+- Always refer to teammates by name, never by agent ID
 
-## Handoffs
+## Tasks
 
-A handoff is a structured unit of work passed from one role to another. Use these for anything beyond a quick message.
+Tasks are the primary coordination mechanism. They replace handoff files.
 
-Write handoffs to: `/Users/kirk/work/idle/.team/handoffs/`
+### Creating tasks
 
-Filename format: `NNN-from-to-slug.md` (e.g., `001-architect-engineer-add-recipe-system.md`)
+Any teammate can create tasks with `TaskCreate`. Include:
 
-Template:
+- **subject**: Short imperative title ("Design thought bubble layout")
+- **description**: Full context — why it matters, specific asks, file references with line numbers, acceptance criteria
+- **activeForm**: Present continuous for the spinner ("Designing thought bubble layout")
 
-```markdown
-# [Title]
+### Task lifecycle
 
-**From:** [Role]
-**To:** [Role]
-**Status:** pending | in-progress | done | blocked
+1. Team lead or a teammate creates a task
+2. Task is assigned via `TaskUpdate` with `owner` set to the target teammate's name
+3. Owner sets status to `in_progress` when starting
+4. Owner sets status to `completed` when done, then messages the originator
+5. After completing a task, check `TaskList` for the next available work
 
-## Context
-Why this work matters. Reference TASK.md sections if relevant.
+### Dependencies
 
-## Instructions
-Specific, actionable steps.
+Tasks can block other tasks. Use `addBlockedBy` / `addBlocks` in `TaskUpdate` to express ordering. Blocked tasks can't be started until their dependencies complete.
 
-## Files Involved
-List files that will be created or modified.
+### Claiming work
 
-## Acceptance Criteria
-How to know it's done.
-
-## Notes
-Anything else.
-```
-
-When you pick up a handoff, change its status to `in-progress`. When done, change to `done` and message the originator.
+When unassigned tasks exist:
+- Prefer tasks in ID order (lowest first)
+- Only claim tasks with no `owner` and empty `blockedBy`
+- Set yourself as `owner` via `TaskUpdate` before starting
 
 ## File Ownership
 
-Before editing a file, check `.team/handoffs/` for any in-progress handoffs that list that file. If someone else is working on it, coordinate first — don't edit it.
+Before editing a file, check `TaskList` for any `in_progress` tasks that mention that file. If someone else is working on it, message them first — don't edit it.
 
 ## Workflow
 
-1. **Product Lead** reads TASK.md, decides what to work on, creates handoffs for other roles
-2. **Architect** receives feature requests, designs approach, creates handoffs for Engineer
-3. **Designer** specifies visual requirements, creates handoffs for Engineer
-4. **Engineer** picks up handoffs, implements, messages when done
-5. **Test User** reviews changes, reports issues back to Product Lead
+The typical flow, but not rigid — any role can message any other:
 
-This is the typical flow but not rigid — any role can message any other role.
+1. **Team lead** relays a brief from the supervisor, creates initial tasks
+2. **Product Lead** picks up the brief, makes product decisions, creates tasks for Designer and Architect
+3. **Architect** designs structural approach, creates tasks for Engineer with code references
+4. **Designer** specifies visual requirements, creates tasks for Engineer with pixel specs
+5. **Engineer** picks up tasks, implements, messages when done
+6. **Test User** reviews changes, reports issues back to Product Lead
 
 ## Example: How a Brief Flows Through the Team
 
-Below is a real example showing how a feature brief gets broken down and handed off. Study this to understand the depth of thinking each role contributes.
+Below is a real example showing how a feature brief gets broken down. Study this to understand the depth of thinking each role contributes.
 
 ### Step 1: Supervisor drops a brief
 
-The supervisor (human) provides a problem and goals. This might land in `briefs/` or be typed directly into the Product Lead's terminal.
+The supervisor provides a problem and goals via the team lead.
 
 > **Brief: Customer Order Visibility**
 > **Priority:** High — this blocks the core loop
@@ -103,12 +107,15 @@ The supervisor (human) provides a problem and goals. This might land in `briefs/
 >
 > **Deferred:** Patience timers, anger states, queue overflow, walk-in animations.
 
-### Step 2: Product Lead makes decisions and creates handoffs
+### Step 2: Product Lead makes decisions and creates tasks
 
-The Product Lead reads the brief, makes product calls, then creates targeted handoffs. Notice: the PL decides *what* and *why*, not *how*.
+The Product Lead reads the brief, makes product calls, then creates targeted tasks assigned to the right roles. The PL decides *what* and *why*, not *how*.
 
-**Handoff → Designer** (`001-pl-designer-order-visibility.md`):
+**Task → Designer** (created via TaskCreate):
 
+> **Subject:** Design thought bubble and station-aligned customer layout
+>
+> **Description:**
 > Design the improved thought bubble and station-aligned customer layout. Specific asks:
 >
 > 1. **Thought bubble redesign**: Specify dimensions, font sizes, colors, layout for a bubble showing recipe name + ingredient icons + missing/available status. Current bubble is 22px tall with 7px icons — needs to be substantially bigger. Consider pastel/cozy aesthetic from TASK.md.
@@ -117,8 +124,11 @@ The Product Lead reads the brief, makes product calls, then creates targeted han
 >
 > Reference: `CK.STATIONS` in `data.js`, `thoughtBubble()` in `sprites.js:270-339`, `customer()` in `sprites.js:223-267`.
 
-**Handoff → Architect** (`002-pl-architect-order-visibility.md`):
+**Task → Architect** (created via TaskCreate):
 
+> **Subject:** Design per-station customer slot data structures
+>
+> **Description:**
 > Design structural changes for per-station customer slots. Specific asks:
 >
 > 1. **Data structure for station slots**: `CK.Kitchen.customerSlots` is a flat array used by `findOpenSlot()`. Needs to become station-aware. Where does the mapping live? How does it interact with expansions?
@@ -134,28 +144,27 @@ The Product Lead reads the brief, makes product calls, then creates targeted han
 
 ### Step 3: Downstream roles do their work
 
-The **Designer** picks up handoff 001, creates a visual spec, then writes their own handoff to the Engineer with exact pixel values, colors, layout.
+The **Designer** picks up their task, creates a visual spec, then creates a new task for the Engineer with exact pixel values, colors, layout.
 
-The **Architect** picks up handoff 002, designs the data structures, then writes a handoff to the Engineer with the structural changes and code references.
+The **Architect** picks up their task, designs the data structures, then creates a task for the Engineer with structural changes and code references.
 
-The **Engineer** picks up both, implements, messages when done.
+The **Engineer** picks up implementation tasks (blocked until design and architecture are done), implements, messages when done.
 
-The **Test User** plays the result, reports issues back to Product Lead.
+The **Test User** reviews changes, reports issues back to Product Lead.
 
 ### Key Takeaways
 
 - Each role adds their expertise — the PL doesn't design pixels, the Architect doesn't make product calls
-- Handoffs include specific file references and line numbers — no vague "go fix the thing"
+- Tasks include specific file references and line numbers — no vague "go fix the thing"
 - Decisions flow downhill: PL decides product tradeoffs, Architect decides code structure, Designer decides visuals, Engineer implements
-- Messages are for coordination ("I'm done", "question about X"), handoffs are for work
-
----
+- Messages are for coordination, tasks are for work
+- Task dependencies ensure the Engineer doesn't start until design and architecture are ready
 
 ## Important
 
 - Read your persona description in CLAUDE.md before starting
 - Read TASK.md to understand the product vision
-- Check `.team/handoffs/` for pending work addressed to you
-- Don't start working until you've announced yourself and checked for handoffs
-- The human supervisor reads `.team/team.log` and may intervene at any time
-- If the supervisor sends you a message directly in your terminal, that takes priority over everything
+- Check `TaskList` for pending work assigned to you
+- Don't start working until you've announced yourself and checked for tasks
+- The team lead relays the human supervisor's instructions — treat those as top priority
+- When you finish a task, always check `TaskList` for the next thing to pick up

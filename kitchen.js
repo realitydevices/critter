@@ -5,14 +5,17 @@ CK.Kitchen = {
   tiles: new Map(),    // "x,y" → {type, data}
   width: 0,
   height: 0,
-  customerSlots: [],
+  customerSlots: {},  // stationId → [{x, y}, ...]
 
   init(layoutId) {
     this.tiles.clear();
     const layout = CK.LAYOUTS[layoutId || 'stage1'];
     this.width = layout.width;
     this.height = layout.height;
-    this.customerSlots = [...layout.customerSlots];
+    this.customerSlots = {};
+    for (const [stationId, slots] of Object.entries(layout.customerSlots)) {
+      this.customerSlots[stationId] = slots.map(s => ({...s}));
+    }
 
     for (const t of layout.tiles) {
       this.set(t.x, t.y, t.type, t.data);
@@ -45,7 +48,12 @@ CK.Kitchen = {
       this.set(t.x, t.y, t.type, t.data);
     }
     if (exp.customerSlots) {
-      this.customerSlots.push(...exp.customerSlots);
+      for (const [stationId, slots] of Object.entries(exp.customerSlots)) {
+        if (!this.customerSlots[stationId]) {
+          this.customerSlots[stationId] = [];
+        }
+        this.customerSlots[stationId].push(...slots.map(s => ({...s})));
+      }
     }
   },
 
