@@ -318,9 +318,12 @@ CK.Workers = {
       // Stock display
       CK.Sprites.stationStock(ctx, px, py, w.stock);
 
-      // Needs indicator
-      if (w.state === 'CHECKING' && w.missingIngredient) {
-        CK.Sprites.needsIndicator(ctx, px, py, w.missingIngredient);
+      // Worker thought bubble - shows what they're making and what ingredients they need
+      if ((w.state === 'CHECKING' || w.state === 'COOKING') && w.currentRecipe) {
+        const recipe = CK.RECIPES[w.currentRecipe];
+        if (recipe) {
+          CK.Sprites.workerThoughtBubble(ctx, px, py, w.currentRecipe, recipe.ingredients, w.stock);
+        }
       }
     }
   },
@@ -483,19 +486,8 @@ CK.Customers = {
       CK.Sprites.customer(ctx, px, py, c.recipeId, c.happy, c.frame);
 
       if (!c.happy) {
-        // Compute which ingredients the station is missing for this order
-        const w = CK.Workers.get(c.recipe.station);
-        const missing = new Set();
-        if (w) {
-          const needed = {};
-          for (const ing of c.recipe.ingredients) {
-            needed[ing] = (needed[ing] || 0) + 1;
-          }
-          for (const [ing, count] of Object.entries(needed)) {
-            if ((w.stock[ing] || 0) < count) missing.add(ing);
-          }
-        }
-        CK.Sprites.thoughtBubble(ctx, px, py, c.recipe.name, c.recipe.ingredients, missing);
+        // Customer shows only the dish they want
+        CK.Sprites.customerThoughtBubble(ctx, px, py, c.recipeId);
       }
     }
 

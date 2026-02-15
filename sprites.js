@@ -261,76 +261,155 @@ CK.Sprites = {
     }
   },
 
-  // Thought bubble showing recipe ingredients and what's missing
-  thoughtBubble(ctx, px, py, recipeName, ingredients, missingSet) {
+  // Customer thought bubble — shows only the dish they want
+  customerThoughtBubble(ctx, px, py, recipeId) {
     const T = CK.TILE;
     const cx = px + T / 2;
-    const ingCount = ingredients ? ingredients.length : 0;
-    const bubbleW = Math.max(20, ingCount * 9 + 6);
-    const bubbleH = 22;
+    const bubbleW = 36;
+    const bubbleH = 36;
     const bubbleX = cx - bubbleW / 2;
-    const bubbleY = py - 30;
+    const bubbleY = py - 40;
 
     // Bubble background
     ctx.fillStyle = '#FFF';
     ctx.strokeStyle = '#999';
-    ctx.lineWidth = 1;
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.roundRect(bubbleX, bubbleY, bubbleW, bubbleH, 4);
+    ctx.roundRect(bubbleX, bubbleY, bubbleW, bubbleH, 6);
     ctx.fill();
     ctx.stroke();
 
     // Tail
     ctx.fillStyle = '#FFF';
     ctx.beginPath();
-    ctx.moveTo(cx - 3, bubbleY + bubbleH);
-    ctx.lineTo(cx, bubbleY + bubbleH + 5);
-    ctx.lineTo(cx + 3, bubbleY + bubbleH);
+    ctx.moveTo(cx - 4, bubbleY + bubbleH);
+    ctx.lineTo(cx, bubbleY + bubbleH + 6);
+    ctx.lineTo(cx + 4, bubbleY + bubbleH);
+    ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = '#999';
-    ctx.beginPath();
-    ctx.moveTo(cx - 3, bubbleY + bubbleH);
-    ctx.lineTo(cx, bubbleY + bubbleH + 5);
-    ctx.lineTo(cx + 3, bubbleY + bubbleH);
     ctx.stroke();
 
-    // Ingredient icons inside bubble
-    if (ingredients) {
-      const startX = cx - (ingCount * 9) / 2 + 1;
-      for (let i = 0; i < ingCount; i++) {
-        const ing = ingredients[i];
-        const ingData = CK.INGREDIENTS[ing];
-        if (!ingData) continue;
-        const ix = startX + i * 9;
-        const iy = bubbleY + 3;
-        const isMissing = missingSet && missingSet.has(ing);
+    // Recipe icon - centered and large
+    this.recipeIcon(ctx, bubbleX + 6, bubbleY + 6, recipeId, 24);
+  },
 
-        this.ingredientIcon(ctx, ix, iy, ing, 7);
+  // Worker thought bubble — shows recipe being made + ingredient breakdown with have/need state
+  workerThoughtBubble(ctx, px, py, recipeId, ingredients, stock) {
+    const T = CK.TILE;
+    const cx = px + T / 2;
+    const ingCount = ingredients ? ingredients.length : 0;
 
-        // Status border
-        ctx.strokeStyle = isMissing ? '#FF0000' : '#4CAF50';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(ix, iy, 7, 7);
+    // Calculate needed ingredients count
+    const needed = {};
+    for (const ing of ingredients) {
+      needed[ing] = (needed[ing] || 0) + 1;
+    }
 
-        // Red X over missing ingredients
-        if (isMissing) {
-          ctx.strokeStyle = '#FF0000';
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.moveTo(ix + 1, iy + 1);
-          ctx.lineTo(ix + 6, iy + 6);
-          ctx.moveTo(ix + 6, iy + 1);
-          ctx.lineTo(ix + 1, iy + 6);
-          ctx.stroke();
-          ctx.lineWidth = 1;
-        }
+    // Bubble dimensions - wider to fit recipe icon + equals + ingredients
+    const bubbleW = Math.max(60, 20 + ingCount * 14);
+    const bubbleH = 28;
+    const bubbleX = cx - bubbleW / 2;
+    const bubbleY = py - 38;
 
-        // Ingredient initial below
-        ctx.fillStyle = '#666';
-        ctx.font = '5px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(ingData.name[0], ix + 3.5, iy + 15);
+    // Bubble background
+    ctx.fillStyle = '#FFF';
+    ctx.strokeStyle = '#666';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(bubbleX, bubbleY, bubbleW, bubbleH, 5);
+    ctx.fill();
+    ctx.stroke();
+
+    // Tail
+    ctx.fillStyle = '#FFF';
+    ctx.beginPath();
+    ctx.moveTo(cx - 4, bubbleY + bubbleH);
+    ctx.lineTo(cx, bubbleY + bubbleH + 6);
+    ctx.lineTo(cx + 4, bubbleY + bubbleH);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#666';
+    ctx.stroke();
+
+    // Layout: [Recipe Icon] = [Ing1] + [Ing2] + ...
+    let xPos = bubbleX + 4;
+    const yPos = bubbleY + 6;
+
+    // Recipe icon (small)
+    this.recipeIcon(ctx, xPos, yPos, recipeId, 16);
+    xPos += 18;
+
+    // Equals sign
+    ctx.fillStyle = '#666';
+    ctx.font = 'bold 8px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('=', xPos, yPos + 8);
+    xPos += 8;
+
+    // Ingredient icons with state indicators
+    const uniqueIngs = Object.keys(needed);
+    for (let i = 0; i < uniqueIngs.length; i++) {
+      const ing = uniqueIngs[i];
+      const hasCount = stock[ing] || 0;
+      const needCount = needed[ing];
+      const hasEnough = hasCount >= needCount;
+
+      const ix = xPos;
+      const iy = yPos;
+
+      // Draw ingredient icon
+      this.ingredientIcon(ctx, ix, iy, ing, 12);
+
+      // State border - green if have enough, red if missing
+      ctx.strokeStyle = hasEnough ? '#4CAF50' : '#FF3333';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(ix - 1, iy - 1, 14, 14);
+
+      // Checkmark or X
+      if (hasEnough) {
+        // Green checkmark
+        ctx.strokeStyle = '#4CAF50';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(ix + 2, iy + 6);
+        ctx.lineTo(ix + 5, iy + 9);
+        ctx.lineTo(ix + 10, iy + 3);
+        ctx.stroke();
+      } else {
+        // Red X
+        ctx.strokeStyle = '#FF3333';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(ix + 2, iy + 2);
+        ctx.lineTo(ix + 10, iy + 10);
+        ctx.moveTo(ix + 10, iy + 2);
+        ctx.lineTo(ix + 2, iy + 10);
+        ctx.stroke();
       }
+
+      xPos += 14;
+
+      // Plus sign between ingredients
+      if (i < uniqueIngs.length - 1) {
+        ctx.fillStyle = '#999';
+        ctx.font = 'bold 7px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('+', xPos, yPos + 6);
+        xPos += 6;
+      }
+    }
+
+    ctx.lineWidth = 1;
+  },
+
+  // Old thought bubble (kept for backward compatibility if needed)
+  thoughtBubble(ctx, px, py, recipeName, ingredients, missingSet) {
+    // Fallback to customer bubble style
+    const recipe = Object.values(CK.RECIPES).find(r => r.name === recipeName);
+    if (recipe) {
+      const recipeId = Object.keys(CK.RECIPES).find(id => CK.RECIPES[id] === recipe);
+      this.customerThoughtBubble(ctx, px, py, recipeId);
     }
   },
 
@@ -379,6 +458,43 @@ CK.Sprites = {
     ctx.fillRect(x, y, size, Math.max(1, size / 3));
     ctx.strokeStyle = 'rgba(0,0,0,0.3)';
     ctx.strokeRect(x, y, size, size);
+  },
+
+  // Draw recipe/dish icon — uses image if available, colored circle fallback
+  recipeIcon(ctx, x, y, recipeId, size) {
+    size = size || 24;
+    const img = CK.Assets.getRecipe(recipeId);
+    if (img) {
+      ctx.drawImage(img, x, y, size, size);
+      return;
+    }
+    // Fallback: colored circle with first letter
+    const recipe = CK.RECIPES[recipeId];
+    if (!recipe) return;
+
+    // Color based on recipe type
+    const colors = {
+      rice_ball: '#F5DEB3', toast: '#DAA520', salad: '#90EE90',
+      grilled_cheese: '#FFD700', omelette: '#FFF8DC', egg_sandwich: '#DEB887',
+      grilled_chicken: '#CD853F', avocado_toast: '#9ACD32', sushi_roll: '#FFB6C1',
+      chicken_sandwich: '#F0E68C', california_roll: '#FF69B4', chicken_salad: '#98FB98',
+      fish_stew: '#87CEEB', chocolate_cake: '#8B4513', deluxe_sushi: '#FF1493'
+    };
+
+    ctx.fillStyle = colors[recipeId] || '#DDA0DD';
+    ctx.beginPath();
+    ctx.arc(x + size/2, y + size/2, size/2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // First letter of recipe name
+    ctx.fillStyle = '#333';
+    ctx.font = `bold ${Math.floor(size * 0.4)}px monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(recipe.name[0], x + size/2, y + size/2 + 1);
   },
 
   // Draw coin stack at register — vertical stack of gold discs
