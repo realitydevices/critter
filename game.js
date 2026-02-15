@@ -7,6 +7,7 @@ CK.Game = {
   lastTime: 0,
   paused: false,
   keys: {up: false, down: false, left: false, right: false},
+  camera: {x: 0, y: 0}, // Camera offset in pixels
   state: {
     coins: 0,
     charId: null,       // null = needs character select
@@ -73,7 +74,7 @@ CK.Game = {
       startX = layout.playerStart.x;
       startY = layout.playerStart.y;
     }
-    CK.Player.init(this.state.charId || 'cat', startX, startY);
+    CK.Player.init(this.state.charId || 'bunny', startX, startY);
     CK.Player.trayCapacity = this.state.trayCapacity;
 
     // Init UI
@@ -99,8 +100,9 @@ CK.Game = {
   },
 
   resizeCanvas() {
-    this.canvas.width = CK.Kitchen.pixelWidth();
-    this.canvas.height = CK.Kitchen.pixelHeight();
+    // Canvas size is viewport, not full map
+    this.canvas.width = CK.VIEWPORT_WIDTH * CK.TILE;
+    this.canvas.height = CK.VIEWPORT_HEIGHT * CK.TILE;
     this.fitToScreen();
   },
 
@@ -109,7 +111,8 @@ CK.Game = {
     const maxW = window.innerWidth - 40;
     const scaleX = maxW / this.canvas.width;
     const scaleY = maxH / this.canvas.height;
-    const scale = Math.max(1, Math.floor(Math.min(scaleX, scaleY)));
+    // Use at least 1× scale, but allow upscaling to fill screen
+    const scale = Math.max(1, Math.min(scaleX, scaleY));
     this.canvas.style.width = (this.canvas.width * scale) + 'px';
     this.canvas.style.height = (this.canvas.height * scale) + 'px';
     // Size the wrapper so it takes up the right amount of space
@@ -181,11 +184,21 @@ CK.Game = {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
-    // Render layers
-    CK.Kitchen.render(ctx);
-    CK.Workers.render(ctx);
-    CK.Customers.render(ctx);
-    CK.Player.render(ctx);
+    // Update camera to center on player
+    const targetCamX = CK.Player.px - (CK.VIEWPORT_WIDTH * CK.TILE) / 2 + CK.TILE / 2;
+    const targetCamY = CK.Player.py - (CK.VIEWPORT_HEIGHT * CK.TILE) / 2 + CK.TILE / 2;
+
+    // Clamp camera to map bounds
+    const maxCamX = CK.Kitchen.pixelWidth() - CK.VIEWPORT_WIDTH * CK.TILE;
+    const maxCamY = CK.Kitchen.pixelHeight() - CK.VIEWPORT_HEIGHT * CK.TILE;
+    this.camera.x = Math.max(0, Math.min(maxCamX, targetCamX));
+    this.camera.y = Math.max(0, Math.min(maxCamY, targetCamY));
+
+    // Render layers with camera offset
+    CK.Kitchen.render(ctx, this.camera);
+    CK.Workers.render(ctx, this.camera);
+    CK.Customers.render(ctx, this.camera);
+    CK.Player.render(ctx, this.camera);
   },
 
   collectCoins() {

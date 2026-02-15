@@ -1,7 +1,9 @@
 // data.js — Static data: recipes, ingredients, stations, upgrades, kitchen layouts
 window.CK = window.CK || {};
 
-CK.TILE = 32;
+CK.TILE = 48; // Larger tiles for better visibility
+CK.VIEWPORT_WIDTH = 12; // tiles visible horizontally
+CK.VIEWPORT_HEIGHT = 10; // tiles visible vertically
 CK.TRAY_START = 4;
 CK.TRAY_MAX = 8;
 CK.STATION_STOCK_CAP = 12; // per ingredient type per station

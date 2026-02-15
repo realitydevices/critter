@@ -3,9 +3,10 @@ window.CK = window.CK || {};
 
 CK.Sprites = {
   // Draw a single tile background
-  tile(ctx, x, y, type, data) {
+  tile(ctx, x, y, type, data, camera) {
+    camera = camera || {x: 0, y: 0};
     const T = CK.TILE;
-    const px = x * T, py = y * T;
+    const px = x * T - camera.x, py = y * T - camera.y;
 
     switch (type) {
       case CK.T.WALL:

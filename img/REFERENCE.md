@@ -1,8 +1,10 @@
 # Asset Reference
 
 ## Sizes
-- **Ingredients**: 16×16 px PNG
-- **Recipes**: 32×32 px PNG
+- **Ingredients**: 32×32 px PNG (displayed at various sizes, typically 12-24px)
+- **Recipes**: 48×48 px PNG (displayed at 24-36px)
+
+Note: With TILE=48 and camera viewport, everything is nicely scaled for visibility.
 
 ## Style
 - Pixel art (crisp edges, no anti-aliasing)

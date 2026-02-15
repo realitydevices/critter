@@ -16,7 +16,7 @@ CK.Player = {
   standTimer: 0,         // time spent standing on current tile
 
   init(charId, startX, startY) {
-    this.charId = charId || 'cat';
+    this.charId = charId || 'bunny';
     this.x = startX;
     this.y = startY;
     this.targetX = startX;
@@ -170,9 +170,10 @@ CK.Player = {
     }
   },
 
-  render(ctx) {
-    const charData = CK.PLAYER_CHARS[this.charId] || CK.PLAYER_CHARS.cat;
-    CK.Sprites.animal(ctx, this.px, this.py, charData.bodyColor, charData.earColor, this.dir, this.frame, this.tray);
+  render(ctx, camera) {
+    camera = camera || {x: 0, y: 0};
+    const charData = CK.PLAYER_CHARS[this.charId] || CK.PLAYER_CHARS.bunny;
+    CK.Sprites.animal(ctx, this.px - camera.x, this.py - camera.y, charData.bodyColor, charData.earColor, this.dir, this.frame, this.tray);
   },
 };
 
@@ -303,15 +304,16 @@ CK.Workers = {
     w.state = 'COOKING';
   },
 
-  render(ctx) {
+  render(ctx, camera) {
+    camera = camera || {x: 0, y: 0};
     const stationTiles = CK.Kitchen.getStations();
     for (const {x, y, tile} of stationTiles) {
       const stationId = tile.data.station;
       const w = this.workers[stationId];
       if (!w) continue;
 
-      const px = x * CK.TILE;
-      const py = (y - 1) * CK.TILE; // Draw worker above station tile
+      const px = x * CK.TILE - camera.x;
+      const py = (y - 1) * CK.TILE - camera.y; // Draw worker above station tile
 
       CK.Sprites.worker(ctx, px, py, w.charData, w.state, w.cookProgress, w.frame);
 
@@ -477,10 +479,11 @@ CK.Customers = {
     CK.UI.updateCoins();
   },
 
-  render(ctx) {
+  render(ctx, camera) {
+    camera = camera || {x: 0, y: 0};
     for (const c of this.queue) {
-      const px = c.x * CK.TILE;
-      const py = c.y * CK.TILE;
+      const px = c.x * CK.TILE - camera.x;
+      const py = c.y * CK.TILE - camera.y;
       c.frame++;
 
       CK.Sprites.customer(ctx, px, py, c.recipeId, c.happy, c.frame);
@@ -495,12 +498,12 @@ CK.Customers = {
     const registerTiles = CK.Kitchen.findTiles(CK.T.REGISTER);
     if (registerTiles.length > 0 && this.pendingCoins > 0) {
       const r = registerTiles[0];
-      CK.Sprites.coins(ctx, r.x * CK.TILE, r.y * CK.TILE, Math.ceil(this.pendingCoins / 5));
+      CK.Sprites.coins(ctx, r.x * CK.TILE - camera.x, r.y * CK.TILE - camera.y, Math.ceil(this.pendingCoins / 5));
     }
 
     // Floating texts
     for (const ft of this.floatingTexts) {
-      CK.Sprites.floatingText(ctx, ft.x, ft.y, ft.text, ft.color, Math.min(1, ft.life));
+      CK.Sprites.floatingText(ctx, ft.x - camera.x, ft.y - camera.y, ft.text, ft.color, Math.min(1, ft.life));
     }
   },
 };

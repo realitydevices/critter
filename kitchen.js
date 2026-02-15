@@ -65,14 +65,24 @@ CK.Kitchen = {
   },
 
   // Render all tiles
-  render(ctx) {
-    // Clear
+  render(ctx, camera) {
+    camera = camera || {x: 0, y: 0};
+
+    // Clear viewport
     ctx.fillStyle = '#2C2416';
-    ctx.fillRect(0, 0, this.width * CK.TILE, this.height * CK.TILE);
+    ctx.fillRect(0, 0, CK.VIEWPORT_WIDTH * CK.TILE, CK.VIEWPORT_HEIGHT * CK.TILE);
+
+    // Only render visible tiles
+    const startX = Math.floor(camera.x / CK.TILE);
+    const startY = Math.floor(camera.y / CK.TILE);
+    const endX = startX + CK.VIEWPORT_WIDTH + 1;
+    const endY = startY + CK.VIEWPORT_HEIGHT + 1;
 
     for (const [key, tile] of this.tiles) {
       const [x, y] = key.split(',').map(Number);
-      CK.Sprites.tile(ctx, x, y, tile.type, tile.data);
+      if (x >= startX && x <= endX && y >= startY && y <= endY) {
+        CK.Sprites.tile(ctx, x, y, tile.type, tile.data, camera);
+      }
     }
   },
 
