@@ -65,10 +65,14 @@ CK.Game = {
     CK.Customers.spawnInterval = this.state.spawnInterval;
     CK.Customers.pendingCoins = this.state.pendingCoins || 0;
 
-    // Init player
+    // Init player — validate saved position against current layout
     const layout = CK.LAYOUTS.stage1;
-    const startX = this.state.playerX != null ? this.state.playerX : layout.playerStart.x;
-    const startY = this.state.playerY != null ? this.state.playerY : layout.playerStart.y;
+    let startX = this.state.playerX != null ? this.state.playerX : layout.playerStart.x;
+    let startY = this.state.playerY != null ? this.state.playerY : layout.playerStart.y;
+    if (!CK.Kitchen.isWalkable(startX, startY)) {
+      startX = layout.playerStart.x;
+      startY = layout.playerStart.y;
+    }
     CK.Player.init(this.state.charId || 'cat', startX, startY);
     CK.Player.trayCapacity = this.state.trayCapacity;
 
