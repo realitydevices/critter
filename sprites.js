@@ -266,32 +266,32 @@ CK.Sprites = {
   customerThoughtBubble(ctx, px, py, recipeId) {
     const T = CK.TILE;
     const cx = px + T / 2;
-    const bubbleW = 36;
-    const bubbleH = 36;
+    const bubbleW = 52;
+    const bubbleH = 52;
     const bubbleX = cx - bubbleW / 2;
-    const bubbleY = py - 40;
+    const bubbleY = py - 62;
 
     // Bubble background
     ctx.fillStyle = '#FFF';
     ctx.strokeStyle = '#999';
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(bubbleX, bubbleY, bubbleW, bubbleH, 6);
+    ctx.roundRect(bubbleX, bubbleY, bubbleW, bubbleH, 8);
     ctx.fill();
     ctx.stroke();
 
     // Tail
     ctx.fillStyle = '#FFF';
     ctx.beginPath();
-    ctx.moveTo(cx - 4, bubbleY + bubbleH);
-    ctx.lineTo(cx, bubbleY + bubbleH + 6);
-    ctx.lineTo(cx + 4, bubbleY + bubbleH);
+    ctx.moveTo(cx - 6, bubbleY + bubbleH);
+    ctx.lineTo(cx, bubbleY + bubbleH + 8);
+    ctx.lineTo(cx + 6, bubbleY + bubbleH);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Recipe icon - centered and large
-    this.recipeIcon(ctx, bubbleX + 6, bubbleY + 6, recipeId, 24);
+    // Recipe icon - centered, same size as worker bubble recipe
+    this.recipeIcon(ctx, bubbleX + 10, bubbleY + 10, recipeId, 32);
   },
 
   // Worker thought bubble — shows recipe being made + ingredient breakdown with have/need state
@@ -306,50 +306,50 @@ CK.Sprites = {
       needed[ing] = (needed[ing] || 0) + 1;
     }
 
-    // Bubble dimensions - wider to fit recipe icon + equals + ingredients
-    const bubbleW = Math.max(60, 20 + ingCount * 14);
-    const bubbleH = 28;
+    // Bubble dimensions - wider to fit recipe icon + equals + ingredients (larger sizes)
+    const uniqueIngs = Object.keys(needed);
+    const bubbleW = Math.max(100, 40 + uniqueIngs.length * 28);
+    const bubbleH = 52;
     const bubbleX = cx - bubbleW / 2;
-    const bubbleY = py - 38;
+    const bubbleY = py - 62;
 
     // Bubble background
     ctx.fillStyle = '#FFF';
     ctx.strokeStyle = '#666';
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(bubbleX, bubbleY, bubbleW, bubbleH, 5);
+    ctx.roundRect(bubbleX, bubbleY, bubbleW, bubbleH, 8);
     ctx.fill();
     ctx.stroke();
 
     // Tail
     ctx.fillStyle = '#FFF';
     ctx.beginPath();
-    ctx.moveTo(cx - 4, bubbleY + bubbleH);
-    ctx.lineTo(cx, bubbleY + bubbleH + 6);
-    ctx.lineTo(cx + 4, bubbleY + bubbleH);
+    ctx.moveTo(cx - 6, bubbleY + bubbleH);
+    ctx.lineTo(cx, bubbleY + bubbleH + 8);
+    ctx.lineTo(cx + 6, bubbleY + bubbleH);
     ctx.closePath();
     ctx.fill();
     ctx.strokeStyle = '#666';
     ctx.stroke();
 
     // Layout: [Recipe Icon] = [Ing1] + [Ing2] + ...
-    let xPos = bubbleX + 4;
-    const yPos = bubbleY + 6;
+    let xPos = bubbleX + 8;
+    const yPos = bubbleY + 10;
 
-    // Recipe icon (small)
-    this.recipeIcon(ctx, xPos, yPos, recipeId, 16);
-    xPos += 18;
+    // Recipe icon (larger)
+    this.recipeIcon(ctx, xPos, yPos, recipeId, 32);
+    xPos += 36;
 
     // Equals sign
     ctx.fillStyle = '#666';
-    ctx.font = 'bold 8px monospace';
+    ctx.font = 'bold 14px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('=', xPos, yPos + 8);
-    xPos += 8;
+    ctx.fillText('=', xPos, yPos + 16);
+    xPos += 16;
 
     // Ingredient icons with state indicators
-    const uniqueIngs = Object.keys(needed);
     for (let i = 0; i < uniqueIngs.length; i++) {
       const ing = uniqueIngs[i];
       const hasCount = stock[ing] || 0;
@@ -359,45 +359,23 @@ CK.Sprites = {
       const ix = xPos;
       const iy = yPos;
 
-      // Draw ingredient icon
-      this.ingredientIcon(ctx, ix, iy, ing, 12);
+      // Draw ingredient icon (larger)
+      this.ingredientIcon(ctx, ix, iy, ing, 24);
 
-      // State border - green if have enough, red if missing
+      // State border - green if have enough, red if missing (no overlay symbols)
       ctx.strokeStyle = hasEnough ? '#4CAF50' : '#FF3333';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(ix - 1, iy - 1, 14, 14);
+      ctx.lineWidth = 3;
+      ctx.strokeRect(ix - 2, iy - 2, 28, 28);
 
-      // Checkmark or X
-      if (hasEnough) {
-        // Green checkmark
-        ctx.strokeStyle = '#4CAF50';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(ix + 2, iy + 6);
-        ctx.lineTo(ix + 5, iy + 9);
-        ctx.lineTo(ix + 10, iy + 3);
-        ctx.stroke();
-      } else {
-        // Red X
-        ctx.strokeStyle = '#FF3333';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(ix + 2, iy + 2);
-        ctx.lineTo(ix + 10, iy + 10);
-        ctx.moveTo(ix + 10, iy + 2);
-        ctx.lineTo(ix + 2, iy + 10);
-        ctx.stroke();
-      }
-
-      xPos += 14;
+      xPos += 28;
 
       // Plus sign between ingredients
       if (i < uniqueIngs.length - 1) {
         ctx.fillStyle = '#999';
-        ctx.font = 'bold 7px monospace';
+        ctx.font = 'bold 12px monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('+', xPos, yPos + 6);
-        xPos += 6;
+        ctx.fillText('+', xPos, yPos + 12);
+        xPos += 12;
       }
     }
 
