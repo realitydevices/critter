@@ -64,20 +64,20 @@ CK.Player = {
       const tile = CK.Kitchen.get(this.x, this.y);
       if (tile && tile.type === CK.T.PANTRY) {
         this.standTimer += dt;
-        if (this.standTimer >= 0.4) {
-          this.standTimer -= 0.4;
+        if (this.standTimer >= 0.2) {
+          this.standTimer -= 0.2;
           this.pickupIngredient(tile.data.ingredient);
         }
       } else if (tile && tile.type === CK.T.STATION && this.tray.length > 0) {
         this.standTimer += dt;
-        if (this.standTimer >= 0.25) {
-          this.standTimer -= 0.25;
+        if (this.standTimer >= 0.125) {
+          this.standTimer -= 0.125;
           this.depositAtStation(tile.data.station);
         }
       } else if (tile && tile.type === CK.T.REGISTER && CK.Customers.pendingCoins > 0) {
         this.standTimer += dt;
-        if (this.standTimer >= 0.15) {
-          this.standTimer -= 0.15;
+        if (this.standTimer >= 0.075) {
+          this.standTimer -= 0.075;
           CK.Game.collectCoins();
         }
       } else {

@@ -178,14 +178,10 @@ CK.Sprites = {
     ctx.fillStyle = '#333';
     ctx.fillRect(cx - 1 + eyeOffX, by + 2, 2, 1);
 
-    // Carrying indicator — stacked items on head
+    // Carrying indicator — stacked items on head with bulk icons for 10+
     if (carrying && carrying.length > 0) {
-      const baseY = by - 14;
-      const show = Math.min(carrying.length, 8);
-      for (let i = 0; i < show; i++) {
-        const iy = baseY - i * 7;
-        CK.Sprites.ingredientIcon(ctx, cx - 3, iy, carrying[i], 6);
-      }
+      const baseY = by - 20;
+      this.renderItemStack(ctx, carrying, cx, baseY, 24, 10);
     }
   },
 
@@ -439,6 +435,76 @@ CK.Sprites = {
     ctx.strokeRect(x, y, size, size);
   },
 
+  // Draw a "bulk" (10x) item icon — crate with item on it
+  bulkItemIcon(ctx, x, y, ingredientId, size) {
+    size = size || 10;
+    // Draw crate/box background
+    ctx.fillStyle = '#8B7355';
+    ctx.fillRect(x, y, size, size);
+    // Wood grain lines
+    ctx.strokeStyle = '#6B5345';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x, y + size * 0.33);
+    ctx.lineTo(x + size, y + size * 0.33);
+    ctx.moveTo(x, y + size * 0.66);
+    ctx.lineTo(x + size, y + size * 0.66);
+    ctx.stroke();
+    // Border
+    ctx.strokeStyle = '#5A4335';
+    ctx.strokeRect(x, y, size, size);
+    // Item icon on top (smaller)
+    const iconSize = Math.floor(size * 0.5);
+    const iconX = x + Math.floor((size - iconSize) / 2);
+    const iconY = y + Math.floor((size - iconSize) / 2);
+    this.ingredientIcon(ctx, iconX, iconY, ingredientId, iconSize);
+  },
+
+  // Render stacked items with bulk icons for 10+
+  // items: array of item IDs or {id, count} objects
+  // cx, baseY: center x and base y position
+  // size: icon size, offsetY: vertical offset per item
+  renderItemStack(ctx, items, cx, baseY, size, offsetY) {
+    size = size || 8;
+    offsetY = offsetY || 3;
+
+    // Group items by type and count them
+    const counts = {};
+    if (Array.isArray(items)) {
+      items.forEach(id => counts[id] = (counts[id] || 0) + 1);
+    } else {
+      // Assume items is already {id: count} object
+      Object.assign(counts, items);
+    }
+
+    // Build render queue: for each type, add bulk icons then individual icons
+    const renderQueue = [];
+    for (const [itemId, count] of Object.entries(counts)) {
+      const bulkCount = Math.floor(count / 10);
+      const individualCount = count % 10;
+
+      // Add bulk icons (10x crates)
+      for (let i = 0; i < bulkCount; i++) {
+        renderQueue.push({ type: 'bulk', id: itemId });
+      }
+      // Add individual icons
+      for (let i = 0; i < individualCount; i++) {
+        renderQueue.push({ type: 'item', id: itemId });
+      }
+    }
+
+    // Render from bottom to top with offset
+    renderQueue.forEach((item, i) => {
+      const y = baseY - i * offsetY;
+      const x = cx - size / 2;
+      if (item.type === 'bulk') {
+        this.bulkItemIcon(ctx, x, y, item.id, size);
+      } else {
+        this.ingredientIcon(ctx, x, y, item.id, size);
+      }
+    });
+  },
+
   // Draw recipe/dish icon — uses image if available, colored circle fallback
   recipeIcon(ctx, x, y, recipeId, size) {
     size = size || 24;
@@ -482,9 +548,11 @@ CK.Sprites = {
     const T = CK.TILE;
     const cx = px + T / 2;
     const baseY = py + T - 6;
-    const show = Math.min(count, 15);
+    // Show up to 100 coins with tighter spacing for tall stacks
+    const show = Math.min(count, 100);
+    const spacing = show > 50 ? 1.5 : 2;
     for (let i = 0; i < show; i++) {
-      const y = baseY - i * 2;
+      const y = baseY - i * spacing;
       // Coin disc
       ctx.fillStyle = '#FFD700';
       ctx.beginPath();
@@ -506,24 +574,24 @@ CK.Sprites = {
       ctx.fillStyle = '#FFD700';
       ctx.font = 'bold 6px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText(count > 99 ? '99+' : count, cx, py + T + 7);
+      ctx.fillText(count, cx, py + T + 7);
     }
   },
 
-  // Station stock display — icon + count per ingredient type, side by side
+  // Station stock display — separate vertical stacks per ingredient type
   stationStock(ctx, px, py, stock) {
     const entries = Object.entries(stock).filter(([, c]) => c > 0);
     if (entries.length === 0) return;
     const T = CK.TILE;
-    const startX = px + T + 3;
+    const baseY = py + T - 4;
+    const stackSpacing = 28; // Horizontal space between ingredient stacks
+
+    // Render each ingredient as a separate vertical stack
     entries.forEach(([ingId, count], i) => {
-      const sx = startX + i * 14;
-      const iy = py + T - 12;
-      this.ingredientIcon(ctx, sx - 4, iy, ingId, 8);
-      ctx.fillStyle = '#FFF';
-      ctx.font = 'bold 6px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText(count, sx, iy + 14);
+      const cx = px + T + 6 + i * stackSpacing;
+      // Convert count to array of items for renderItemStack
+      const items = Array(count).fill(ingId);
+      this.renderItemStack(ctx, items, cx, baseY, 20, 8);
     });
   },
 
