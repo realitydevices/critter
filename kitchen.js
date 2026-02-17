@@ -70,7 +70,7 @@ CK.Kitchen = {
 
     // Clear viewport
     ctx.fillStyle = '#2C2416';
-    ctx.fillRect(0, 0, CK.VIEWPORT_WIDTH * CK.TILE, CK.VIEWPORT_HEIGHT * CK.TILE);
+    ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
 
     // Only render visible tiles
     const startX = Math.floor(camera.x / CK.TILE);

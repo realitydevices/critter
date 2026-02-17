@@ -584,7 +584,7 @@ CK.Sprites = {
     if (entries.length === 0) return;
     const T = CK.TILE;
     const baseY = py + T - 4;
-    const stackSpacing = 28; // Horizontal space between ingredient stacks
+    const stackSpacing = 24; // Horizontal space between ingredient stacks
 
     // Render each ingredient as a separate vertical stack
     entries.forEach(([ingId, count], i) => {

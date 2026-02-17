@@ -101,25 +101,18 @@ CK.Game = {
   },
 
   resizeCanvas() {
-    // Canvas size is viewport, not full map
-    this.canvas.width = CK.VIEWPORT_WIDTH * CK.TILE;
-    this.canvas.height = CK.VIEWPORT_HEIGHT * CK.TILE;
     this.fitToScreen();
   },
 
   fitToScreen() {
-    const maxH = window.innerHeight - 80; // leave room for title
-    const maxW = window.innerWidth - 40;
-    const scaleX = maxW / this.canvas.width;
-    const scaleY = maxH / this.canvas.height;
-    // Use at least 1× scale, but allow upscaling to fill screen
-    const scale = Math.max(1, Math.min(scaleX, scaleY));
+    this.canvas.width = CK.VIEWPORT_WIDTH * CK.TILE;
+    this.canvas.height = CK.VIEWPORT_HEIGHT * CK.TILE;
+    const scale = Math.min(
+      window.innerWidth / this.canvas.width,
+      window.innerHeight / this.canvas.height
+    );
     this.canvas.style.width = (this.canvas.width * scale) + 'px';
     this.canvas.style.height = (this.canvas.height * scale) + 'px';
-    // Size the wrapper so it takes up the right amount of space
-    const wrapper = document.getElementById('game-wrapper');
-    wrapper.style.width = (this.canvas.width * scale) + 'px';
-    wrapper.style.height = (this.canvas.height * scale) + 'px';
   },
 
   setupInput() {

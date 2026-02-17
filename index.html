@@ -9,35 +9,31 @@
 
   body {
     background: #1a1a2e;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-height: 100vh;
     font-family: 'Courier New', monospace;
     color: #F0E0C0;
     overflow: hidden;
   }
 
   h1 {
-    font-size: 24px;
-    margin-bottom: 8px;
-    color: #FFD700;
-    text-shadow: 2px 2px 0 #8B6914;
-    letter-spacing: 2px;
+    display: none;
   }
 
   #game-wrapper {
-    position: relative;
-    display: inline-block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #1a1a2e;
   }
 
   #game-canvas {
     display: block;
     image-rendering: pixelated;
     image-rendering: crisp-edges;
-    border: 2px solid #6B5B4F;
-    /* Scale to fit viewport, computed by JS */
   }
 
   /* HUD overlay */
@@ -283,12 +279,12 @@
     right: 10px;
     background: #333;
     color: #888;
-    border: 1px solid #555;
-    padding: 4px 10px;
-    border-radius: 4px;
+    border: 3px solid #555;
+    padding: 12px 30px;
+    border-radius: 12px;
     cursor: pointer;
     font-family: inherit;
-    font-size: 11px;
+    font-size: 33px;
     z-index: 50;
   }
 
