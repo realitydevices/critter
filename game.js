@@ -29,6 +29,7 @@ CK.Game = {
   init() {
     this.canvas = document.getElementById('game-canvas');
     this.ctx = this.canvas.getContext('2d');
+    this.ctx.imageSmoothingEnabled = false;
 
     // Try to load saved game
     const loaded = this.load();
@@ -183,6 +184,7 @@ CK.Game = {
   render() {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    ctx.imageSmoothingEnabled = false;
 
     // Update camera to center on player
     const targetCamX = CK.Player.px - (CK.VIEWPORT_WIDTH * CK.TILE) / 2 + CK.TILE / 2;
