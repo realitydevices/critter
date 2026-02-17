@@ -110,6 +110,9 @@ CK.UI = {
         <div class="upgrade-cost">${up.cost} coins</div>
       </div>`;
     }).join('');
+
+    const selectedEl = this.elements.upgradeList.querySelector('.upgrade-item.selected');
+    if (selectedEl) selectedEl.scrollIntoView({ block: 'nearest' });
   },
 
   getAvailableUpgrades() {
