@@ -2,8 +2,8 @@
 window.CK = window.CK || {};
 
 CK.TILE = 48; // Larger tiles for better visibility
-CK.VIEWPORT_WIDTH = 12; // tiles visible horizontally
-CK.VIEWPORT_HEIGHT = 10; // tiles visible vertically
+CK.VIEWPORT_WIDTH = 16; // tiles visible horizontally
+CK.VIEWPORT_HEIGHT = 9;  // tiles visible vertically
 CK.TRAY_START = 4;
 CK.TRAY_MAX = 8;
 CK.STATION_STOCK_CAP = 12; // per ingredient type per station
@@ -123,112 +123,111 @@ CK.WORKER_CHARS = {
 };
 
 // Kitchen layouts — array of {x, y, type, data} entries
-// 16 wide × 13 tall — spacious layout with room between zones
+// 16 wide × 9 tall — compact layout: pantry clusters top, stations middle, customers bottom
 CK.LAYOUTS = {};
 
 CK.LAYOUTS.stage1 = {
   width: 16,
-  height: 13,
+  height: 9,
   tiles: [
     // Walls: top, bottom, left, right
     ...Array.from({length: 16}, (_, i) => ({x: i, y: 0, type: CK.T.WALL})),
-    ...Array.from({length: 16}, (_, i) => ({x: i, y: 12, type: CK.T.WALL})),
-    ...Array.from({length: 11}, (_, i) => ({x: 0, y: i + 1, type: CK.T.WALL})),
-    ...Array.from({length: 11}, (_, i) => ({x: 15, y: i + 1, type: CK.T.WALL})),
+    ...Array.from({length: 16}, (_, i) => ({x: i, y: 8, type: CK.T.WALL})),
+    ...Array.from({length: 7}, (_, i) => ({x: 0,  y: i + 1, type: CK.T.WALL})),
+    ...Array.from({length: 7}, (_, i) => ({x: 15, y: i + 1, type: CK.T.WALL})),
 
-    // Row 1 — Pantry: tier 1 (left), gap, tier 2 slots (right)
-    {x: 1, y: 1, type: CK.T.PANTRY, data: {ingredient: 'rice'}},
-    {x: 2, y: 1, type: CK.T.PANTRY, data: {ingredient: 'bread'}},
-    {x: 3, y: 1, type: CK.T.PANTRY, data: {ingredient: 'lettuce'}},
-    {x: 4, y: 1, type: CK.T.PANTRY, data: {ingredient: 'cheese'}},
-    {x: 5, y: 1, type: CK.T.FLOOR}, {x: 6, y: 1, type: CK.T.FLOOR},
-    // Tier 2 slots (become pantry when unlocked)
-    {x: 7, y: 1, type: CK.T.FLOOR}, {x: 8, y: 1, type: CK.T.FLOOR},
-    {x: 9, y: 1, type: CK.T.FLOOR}, {x: 10, y: 1, type: CK.T.FLOOR},
-    {x: 11, y: 1, type: CK.T.FLOOR}, {x: 12, y: 1, type: CK.T.FLOOR},
-    {x: 13, y: 1, type: CK.T.FLOOR}, {x: 14, y: 1, type: CK.T.FLOOR},
+    // Row 1 — Utilities left | gap | Tier-1 cluster (x 3-4) | gap | Tier-2 slots (x 6-7) | gap | Tier-3 slots (x 9-10)
+    {x: 1,  y: 1, type: CK.T.UPGRADE},
+    {x: 2,  y: 1, type: CK.T.FLOOR},
+    {x: 3,  y: 1, type: CK.T.PANTRY, data: {ingredient: 'rice'}},
+    {x: 4,  y: 1, type: CK.T.PANTRY, data: {ingredient: 'bread'}},
+    {x: 5,  y: 1, type: CK.T.FLOOR},
+    {x: 6,  y: 1, type: CK.T.FLOOR},  // tomato slot
+    {x: 7,  y: 1, type: CK.T.FLOOR},  // egg slot
+    {x: 8,  y: 1, type: CK.T.FLOOR},
+    {x: 9,  y: 1, type: CK.T.FLOOR},  // nori slot
+    {x: 10, y: 1, type: CK.T.FLOOR},  // avocado slot
+    {x: 11, y: 1, type: CK.T.FLOOR},
+    {x: 12, y: 1, type: CK.T.FLOOR}, {x: 13, y: 1, type: CK.T.FLOOR},
+    {x: 14, y: 1, type: CK.T.FLOOR},
 
-    // Row 2 — Tier 3 pantry slots (start as path, become pantry when unlocked)
-    ...Array.from({length: 14}, (_, i) => ({x: i + 1, y: 2, type: CK.T.PATH})),
+    // Row 2 — Dump left | gap | Tier-1 cluster row 2 | gap | Tier-2 slots row 2 | gap | Tier-3 slots row 2
+    {x: 1,  y: 2, type: CK.T.DUMP},
+    {x: 2,  y: 2, type: CK.T.FLOOR},
+    {x: 3,  y: 2, type: CK.T.PANTRY, data: {ingredient: 'lettuce'}},
+    {x: 4,  y: 2, type: CK.T.PANTRY, data: {ingredient: 'cheese'}},
+    {x: 5,  y: 2, type: CK.T.FLOOR},
+    {x: 6,  y: 2, type: CK.T.FLOOR},  // fish slot
+    {x: 7,  y: 2, type: CK.T.FLOOR},  // chicken slot
+    {x: 8,  y: 2, type: CK.T.FLOOR},
+    {x: 9,  y: 2, type: CK.T.FLOOR},  // chocolate slot
+    {x: 10, y: 2, type: CK.T.FLOOR},  // cream slot
+    {x: 11, y: 2, type: CK.T.FLOOR},
+    {x: 12, y: 2, type: CK.T.FLOOR}, {x: 13, y: 2, type: CK.T.FLOOR},
+    {x: 14, y: 2, type: CK.T.FLOOR},
 
-    // Row 3 — Path (pantry access)
+    // Row 3 — Main walking corridor (pantry access)
     ...Array.from({length: 14}, (_, i) => ({x: i + 1, y: 3, type: CK.T.PATH})),
 
-    // Row 4 — Path (main corridor)
+    // Row 4 — Extra buffer so thought bubbles above stations don't overlap pantries
     ...Array.from({length: 14}, (_, i) => ({x: i + 1, y: 4, type: CK.T.PATH})),
 
-    // Row 5 — Stations: prep(1), sushi(4), oven(7), grill(10), stove(13)
-    {x: 1, y: 5, type: CK.T.STATION, data: {station: 'prep'}},
-    ...Array.from({length: 2}, (_, i) => ({x: i + 2, y: 5, type: CK.T.FLOOR})),
-    {x: 4, y: 5, type: CK.T.FLOOR},   // sushi expansion slot
-    ...Array.from({length: 2}, (_, i) => ({x: i + 5, y: 5, type: CK.T.FLOOR})),
-    {x: 7, y: 5, type: CK.T.FLOOR},   // oven expansion slot
-    ...Array.from({length: 2}, (_, i) => ({x: i + 8, y: 5, type: CK.T.FLOOR})),
-    {x: 10, y: 5, type: CK.T.FLOOR},  // grill expansion slot
-    ...Array.from({length: 2}, (_, i) => ({x: i + 11, y: 5, type: CK.T.FLOOR})),
-    {x: 13, y: 5, type: CK.T.FLOOR},  // stove expansion slot
-    {x: 14, y: 5, type: CK.T.FLOOR},
+    // Row 5 — Register (x=1) + Stations at x=2,5,8,11,14 (3-tile spacing)
+    {x: 1,  y: 5, type: CK.T.REGISTER},
+    {x: 2,  y: 5, type: CK.T.STATION, data: {station: 'prep'}},
+    {x: 3,  y: 5, type: CK.T.FLOOR}, {x: 4,  y: 5, type: CK.T.FLOOR},
+    {x: 5,  y: 5, type: CK.T.FLOOR},  // sushi slot
+    {x: 6,  y: 5, type: CK.T.FLOOR}, {x: 7,  y: 5, type: CK.T.FLOOR},
+    {x: 8,  y: 5, type: CK.T.FLOOR},  // oven slot
+    {x: 9,  y: 5, type: CK.T.FLOOR}, {x: 10, y: 5, type: CK.T.FLOOR},
+    {x: 11, y: 5, type: CK.T.FLOOR},  // grill slot
+    {x: 12, y: 5, type: CK.T.FLOOR}, {x: 13, y: 5, type: CK.T.FLOOR},
+    {x: 14, y: 5, type: CK.T.FLOOR},  // stove slot
 
-    // Row 6 — Path (between stations and customers)
+    // Row 6 — Serving path (player stands here to serve customers)
     ...Array.from({length: 14}, (_, i) => ({x: i + 1, y: 6, type: CK.T.PATH})),
 
-    // Row 7 — Customer area (per-station slots)
+    // Row 7 — Customer door row (bottom of map, player doesn't need to walk here)
     ...Array.from({length: 14}, (_, i) => ({x: i + 1, y: 7, type: CK.T.DOOR})),
-
-    // Row 8 — Path
-    ...Array.from({length: 14}, (_, i) => ({x: i + 1, y: 8, type: CK.T.PATH})),
-
-    // Row 9 — Register, upgrade board, dump
-    {x: 1, y: 9, type: CK.T.REGISTER},
-    {x: 2, y: 9, type: CK.T.FLOOR},
-    {x: 3, y: 9, type: CK.T.UPGRADE},
-    {x: 4, y: 9, type: CK.T.DUMP, data: {label: 'Dump'}},
-    ...Array.from({length: 10}, (_, i) => ({x: i + 5, y: 9, type: CK.T.FLOOR})),
-
-    // Row 10 — Path
-    ...Array.from({length: 14}, (_, i) => ({x: i + 1, y: 10, type: CK.T.PATH})),
-
-    // Row 11 — Open floor
-    ...Array.from({length: 14}, (_, i) => ({x: i + 1, y: 11, type: CK.T.FLOOR})),
   ],
-  playerStart: {x: 7, y: 4},
+  playerStart: {x: 7, y: 3},
   customerSlots: {
-    prep: [{x: 1, y: 7}, {x: 2, y: 7}],
+    prep: [{x: 2, y: 7}, {x: 3, y: 7}],
   },
 };
 
 // Expansion patches — tiles to add/replace when stations are purchased
-// Stations spaced at x=1,4,7,10,13 on row 5; customers on row 7 below each
+// Stations at x=2,5,8,11,14 on row 5 (3-tile spacing); customer slots on row 7 below each
 CK.EXPANSIONS = {
+  sushi: {
+    tiles: [{x: 5, y: 5, type: CK.T.STATION, data: {station: 'sushi'}}],
+    customerSlots: { sushi: [{x: 5, y: 7}, {x: 6, y: 7}] },
+  },
   oven: {
-    tiles: [{x: 7, y: 5, type: CK.T.STATION, data: {station: 'oven'}}],
-    customerSlots: { oven: [{x: 7, y: 7}, {x: 8, y: 7}] },
+    tiles: [{x: 8, y: 5, type: CK.T.STATION, data: {station: 'oven'}}],
+    customerSlots: { oven: [{x: 8, y: 7}, {x: 9, y: 7}] },
   },
   grill: {
-    tiles: [{x: 10, y: 5, type: CK.T.STATION, data: {station: 'grill'}}],
-    customerSlots: { grill: [{x: 10, y: 7}, {x: 11, y: 7}] },
+    tiles: [{x: 11, y: 5, type: CK.T.STATION, data: {station: 'grill'}}],
+    customerSlots: { grill: [{x: 11, y: 7}, {x: 12, y: 7}] },
   },
   stove: {
-    tiles: [{x: 13, y: 5, type: CK.T.STATION, data: {station: 'stove'}}],
-    customerSlots: { stove: [{x: 13, y: 7}] },
-  },
-  sushi: {
-    tiles: [{x: 4, y: 5, type: CK.T.STATION, data: {station: 'sushi'}}],
-    customerSlots: { sushi: [{x: 4, y: 7}] },
+    tiles: [{x: 14, y: 5, type: CK.T.STATION, data: {station: 'stove'}}],
+    customerSlots: { stove: [{x: 14, y: 7}] },
   },
 };
 
-// Ingredient unlock patches — positions where pantry bins appear
-// Tier 2: row 1 right side; Tier 3: row 2 left side
+// Ingredient unlock patches — positions within the 2×2 clusters
+// Tier 2 cluster: x=6-7, y=1-2 | Tier 3 cluster: x=9-10, y=1-2
 CK.INGREDIENT_TILES = {
-  tomato:    {x: 7, y: 1},
-  egg:       {x: 8, y: 1},
-  fish:      {x: 9, y: 1},
-  chicken:   {x: 10, y: 1},
-  nori:      {x: 1, y: 2},
-  avocado:   {x: 2, y: 2},
-  chocolate: {x: 3, y: 2},
-  cream:     {x: 4, y: 2},
+  tomato:    {x: 6, y: 1},
+  egg:       {x: 7, y: 1},
+  fish:      {x: 6, y: 2},
+  chicken:   {x: 7, y: 2},
+  nori:      {x: 9, y: 1},
+  avocado:   {x: 10, y: 1},
+  chocolate: {x: 9, y: 2},
+  cream:     {x: 10, y: 2},
 };
 
 // Station level upgrades (levels 2-5)

@@ -36,26 +36,25 @@ CK.Sprites = {
         ctx.globalAlpha = 1;
         break;
 
-      case CK.T.PANTRY:
+      case CK.T.PANTRY: {
         ctx.fillStyle = '#E8D5B7';
         ctx.fillRect(px, py, T, T);
-        // bin border
-        ctx.strokeStyle = '#7B6B5F';
-        ctx.strokeRect(px + 4, py + 4, T - 8, T - 8);
-        // ingredient icon
+        // Tray: dark wood border, lighter interior
+        ctx.fillStyle = '#7B5C2E';
+        ctx.fillRect(px + 4, py + 4, T - 8, T - 8);
+        ctx.fillStyle = '#C4A060';
+        ctx.fillRect(px + 7, py + 7, T - 14, T - 14);
+        // Interior shadow for depth
+        ctx.fillStyle = 'rgba(0,0,0,0.12)';
+        ctx.fillRect(px + 7, py + 7, T - 14, 3);
+        ctx.fillRect(px + 7, py + 7, 3, T - 14);
+        // Ingredient icon fills the tray interior
         const ing = data && data.ingredient;
-        const ingData = ing && CK.INGREDIENTS[ing];
         if (ing) {
-          this.ingredientIcon(ctx, px + 4, py + 4, ing, T - 8);
-        }
-        // label
-        if (ingData) {
-          ctx.fillStyle = '#333';
-          ctx.font = '7px monospace';
-          ctx.textAlign = 'center';
-          ctx.fillText(ingData.name.slice(0, 4), px + T / 2, py + T - 2);
+          this.ingredientIcon(ctx, px + 7, py + 7, ing, T - 14);
         }
         break;
+      }
 
       case CK.T.STATION: {
         ctx.fillStyle = '#E8D5B7';
@@ -304,7 +303,7 @@ CK.Sprites = {
     }
 
     const uniqueIngs = Object.keys(needed);
-    const recipeSize = 28;
+    const recipeSize = 32; // always this size regardless of ingredient count
     const ingSize = 22;
     const ingGap = 3;
     const pad = 5;
@@ -318,6 +317,7 @@ CK.Sprites = {
     const ingColH = ingSize + (row2Ings.length > 0 ? ingGap + ingSize : 0);
 
     // Bubble sized to fit recipe on left + ingredient grid on right
+    // Recipe size is fixed; bubble height grows to fit ingredient rows if needed
     const innerH = Math.max(recipeSize, ingColH);
     const bubbleW = pad + recipeSize + sectionGap + ingColW + pad;
     const bubbleH = pad + innerH + pad;
