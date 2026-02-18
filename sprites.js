@@ -262,39 +262,40 @@ CK.Sprites = {
   customerThoughtBubble(ctx, px, py, recipeId) {
     const T = CK.TILE;
     const cx = px + T / 2;
-    const bubbleW = 52;
-    const bubbleH = 52;
+    const iconSize = 32;
+    const pad = 1;
+    const bubbleW = iconSize + pad * 2;
+    const bubbleH = iconSize + pad * 2;
     const bubbleX = cx - bubbleW / 2;
-    const bubbleY = py - 62;
+    const bubbleY = py - bubbleH - 10;
 
     // Bubble background
     ctx.fillStyle = '#FFF';
     ctx.strokeStyle = '#999';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(bubbleX, bubbleY, bubbleW, bubbleH, 8);
+    ctx.roundRect(bubbleX, bubbleY, bubbleW, bubbleH, 6);
     ctx.fill();
     ctx.stroke();
 
     // Tail
     ctx.fillStyle = '#FFF';
     ctx.beginPath();
-    ctx.moveTo(cx - 6, bubbleY + bubbleH);
+    ctx.moveTo(cx - 5, bubbleY + bubbleH);
     ctx.lineTo(cx, bubbleY + bubbleH + 8);
-    ctx.lineTo(cx + 6, bubbleY + bubbleH);
+    ctx.lineTo(cx + 5, bubbleY + bubbleH);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Recipe icon - centered, same size as worker bubble recipe
-    this.recipeIcon(ctx, bubbleX + 10, bubbleY + 10, recipeId, 32);
+    // Recipe icon - 1px inset from bubble edge
+    this.recipeIcon(ctx, bubbleX + pad, bubbleY + pad, recipeId, iconSize);
   },
 
-  // Worker thought bubble — shows recipe being made + ingredient breakdown with have/need state
+  // Worker thought bubble — two-row layout: recipe on top, ingredients below
   workerThoughtBubble(ctx, px, py, recipeId, ingredients, stock) {
     const T = CK.TILE;
     const cx = px + T / 2;
-    const ingCount = ingredients ? ingredients.length : 0;
 
     // Calculate needed ingredients count
     const needed = {};
@@ -302,12 +303,26 @@ CK.Sprites = {
       needed[ing] = (needed[ing] || 0) + 1;
     }
 
-    // Bubble dimensions - wider to fit recipe icon + equals + ingredients (larger sizes)
     const uniqueIngs = Object.keys(needed);
-    const bubbleW = Math.max(100, 40 + uniqueIngs.length * 28);
-    const bubbleH = 52;
+    const recipeSize = 28;
+    const ingSize = 22;
+    const ingGap = 3;
+    const pad = 5;
+    const sectionGap = 6; // gap between recipe icon and ingredient grid
+
+    // Split ingredients into two rows
+    const row1Ings = uniqueIngs.slice(0, Math.ceil(uniqueIngs.length / 2));
+    const row2Ings = uniqueIngs.slice(Math.ceil(uniqueIngs.length / 2));
+    const maxPerRow = Math.max(row1Ings.length, row2Ings.length, 1);
+    const ingColW = maxPerRow * ingSize + (maxPerRow - 1) * ingGap;
+    const ingColH = ingSize + (row2Ings.length > 0 ? ingGap + ingSize : 0);
+
+    // Bubble sized to fit recipe on left + ingredient grid on right
+    const innerH = Math.max(recipeSize, ingColH);
+    const bubbleW = pad + recipeSize + sectionGap + ingColW + pad;
+    const bubbleH = pad + innerH + pad;
     const bubbleX = cx - bubbleW / 2;
-    const bubbleY = py - 62;
+    const bubbleY = py - bubbleH - 10;
 
     // Bubble background
     ctx.fillStyle = '#FFF';
@@ -329,50 +344,32 @@ CK.Sprites = {
     ctx.strokeStyle = '#666';
     ctx.stroke();
 
-    // Layout: [Recipe Icon] = [Ing1] + [Ing2] + ...
-    let xPos = bubbleX + 8;
-    const yPos = bubbleY + 10;
+    // Recipe icon — vertically centered on the left
+    const recipeX = bubbleX + pad;
+    const recipeY = bubbleY + pad + (innerH - recipeSize) / 2;
+    this.recipeIcon(ctx, recipeX, recipeY, recipeId, recipeSize);
 
-    // Recipe icon (larger)
-    this.recipeIcon(ctx, xPos, yPos, recipeId, 32);
-    xPos += 36;
+    // Ingredient grid — vertically centered on the right
+    const ingGridX = bubbleX + pad + recipeSize + sectionGap;
+    const ingGridY = bubbleY + pad + (innerH - ingColH) / 2;
 
-    // Equals sign
-    ctx.fillStyle = '#666';
-    ctx.font = 'bold 14px monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('=', xPos, yPos + 16);
-    xPos += 16;
-
-    // Ingredient icons with state indicators
-    for (let i = 0; i < uniqueIngs.length; i++) {
-      const ing = uniqueIngs[i];
-      const hasCount = stock[ing] || 0;
-      const needCount = needed[ing];
-      const hasEnough = hasCount >= needCount;
-
-      const ix = xPos;
-      const iy = yPos;
-
-      // Draw ingredient icon (larger)
-      this.ingredientIcon(ctx, ix, iy, ing, 24);
-
-      // State border - green if have enough, red if missing (no overlay symbols)
-      ctx.strokeStyle = hasEnough ? '#4CAF50' : '#FF3333';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(ix - 2, iy - 2, 28, 28);
-
-      xPos += 28;
-
-      // Plus sign between ingredients
-      if (i < uniqueIngs.length - 1) {
-        ctx.fillStyle = '#999';
-        ctx.font = 'bold 12px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText('+', xPos, yPos + 12);
-        xPos += 12;
+    const drawIngRow = (ings, rowY) => {
+      for (let i = 0; i < ings.length; i++) {
+        const ing = ings[i];
+        const hasEnough = (stock[ing] || 0) >= needed[ing];
+        const ix = ingGridX + i * (ingSize + ingGap);
+        this.ingredientIcon(ctx, ix, rowY, ing, ingSize);
+        if (!hasEnough) {
+          ctx.strokeStyle = '#FF3333';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(ix - 1, rowY - 1, ingSize + 2, ingSize + 2);
+        }
       }
+    };
+
+    drawIngRow(row1Ings, ingGridY);
+    if (row2Ings.length > 0) {
+      drawIngRow(row2Ings, ingGridY + ingSize + ingGap);
     }
 
     ctx.lineWidth = 1;
@@ -584,7 +581,7 @@ CK.Sprites = {
     if (entries.length === 0) return;
     const T = CK.TILE;
     const baseY = py + T - 4;
-    const stackSpacing = 24; // Horizontal space between ingredient stacks
+    const stackSpacing = 18; // Horizontal space between ingredient stacks
 
     // Render each ingredient as a separate vertical stack
     entries.forEach(([ingId, count], i) => {
