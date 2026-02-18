@@ -61,17 +61,21 @@ CK.Sprites = {
         ctx.fillRect(px, py, T, T);
         const sid = data && data.station;
         const sdata = sid && CK.STATIONS[sid];
-        ctx.fillStyle = sdata ? sdata.color : '#999';
-        ctx.fillRect(px + 2, py + 2, T - 4, T - 4);
-        ctx.strokeStyle = '#444';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(px + 2, py + 2, T - 4, T - 4);
-        // station label
-        if (sdata) {
-          ctx.fillStyle = '#FFF';
-          ctx.font = 'bold 6px monospace';
-          ctx.textAlign = 'center';
-          ctx.fillText(sdata.name.split(' ')[0], px + T / 2, py + T / 2 + 2);
+        const stationImg = sid && CK.Assets.getStation(sid);
+        if (stationImg) {
+          ctx.drawImage(stationImg, px, py, T, T);
+        } else {
+          ctx.fillStyle = sdata ? sdata.color : '#999';
+          ctx.fillRect(px + 2, py + 2, T - 4, T - 4);
+          ctx.strokeStyle = '#444';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(px + 2, py + 2, T - 4, T - 4);
+          if (sdata) {
+            ctx.fillStyle = '#FFF';
+            ctx.font = 'bold 6px monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(sdata.name.split(' ')[0], px + T / 2, py + T / 2 + 2);
+          }
         }
         break;
       }
@@ -87,43 +91,61 @@ CK.Sprites = {
         ctx.fillText('SERV', px + T / 2, py + T / 2 + 3);
         break;
 
-      case CK.T.REGISTER:
+      case CK.T.REGISTER: {
         ctx.fillStyle = '#E8D5B7';
         ctx.fillRect(px, py, T, T);
-        ctx.fillStyle = '#DAA520';
-        ctx.fillRect(px + 4, py + 6, T - 8, T - 12);
-        ctx.fillStyle = '#FFF';
-        ctx.font = '6px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText('$$$', px + T / 2, py + T / 2 + 3);
+        const regImg = CK.Assets.getStation('register');
+        if (regImg) {
+          ctx.drawImage(regImg, px, py, T, T);
+        } else {
+          ctx.fillStyle = '#DAA520';
+          ctx.fillRect(px + 4, py + 6, T - 8, T - 12);
+          ctx.fillStyle = '#FFF';
+          ctx.font = '6px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('$$$', px + T / 2, py + T / 2 + 3);
+        }
         break;
+      }
 
-      case CK.T.UPGRADE:
+      case CK.T.UPGRADE: {
         ctx.fillStyle = '#E8D5B7';
         ctx.fillRect(px, py, T, T);
-        ctx.fillStyle = '#4A90D9';
-        ctx.fillRect(px + 4, py + 4, T - 8, T - 8);
-        ctx.fillStyle = '#FFF';
-        ctx.font = 'bold 7px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText('UP', px + T / 2, py + T / 2 + 3);
+        const upgradeImg = CK.Assets.getStation('upgrade');
+        if (upgradeImg) {
+          ctx.drawImage(upgradeImg, px, py, T, T);
+        } else {
+          ctx.fillStyle = '#4A90D9';
+          ctx.fillRect(px + 4, py + 4, T - 8, T - 8);
+          ctx.fillStyle = '#FFF';
+          ctx.font = 'bold 7px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('UP', px + T / 2, py + T / 2 + 3);
+        }
         break;
+      }
 
       case CK.T.DOOR:
         ctx.fillStyle = '#D5C4A7';
         ctx.fillRect(px, py, T, T);
         break;
 
-      case CK.T.DUMP:
+      case CK.T.DUMP: {
         ctx.fillStyle = '#E8D5B7';
         ctx.fillRect(px, py, T, T);
-        ctx.fillStyle = '#999';
-        ctx.fillRect(px + 6, py + 6, T - 12, T - 12);
-        ctx.fillStyle = '#FFF';
-        ctx.font = '6px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText('BIN', px + T / 2, py + T / 2 + 3);
+        const dumpImg = CK.Assets.getStation('dump');
+        if (dumpImg) {
+          ctx.drawImage(dumpImg, px, py, T, T);
+        } else {
+          ctx.fillStyle = '#999';
+          ctx.fillRect(px + 6, py + 6, T - 12, T - 12);
+          ctx.fillStyle = '#FFF';
+          ctx.font = '6px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('BIN', px + T / 2, py + T / 2 + 3);
+        }
         break;
+      }
 
       default:
         ctx.fillStyle = '#E8D5B7';

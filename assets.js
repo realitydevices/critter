@@ -16,6 +16,12 @@ CK.Assets = {
     for (const id of Object.keys(CK.RECIPES)) {
       promises.push(this._loadImage('recipe_' + id, 'img/recipes/' + id + '.png'));
     }
+    for (const id of Object.keys(CK.STATIONS)) {
+      promises.push(this._loadImage('station_' + id, 'img/stations/' + id + '.png'));
+    }
+    for (const id of ['register', 'dump', 'upgrade']) {
+      promises.push(this._loadImage('station_' + id, 'img/stations/' + id + '.png'));
+    }
 
     return Promise.all(promises);
   },
@@ -35,5 +41,9 @@ CK.Assets = {
 
   getRecipe(id) {
     return this.images['recipe_' + id] || null;
+  },
+
+  getStation(id) {
+    return this.images['station_' + id] || null;
   },
 };
