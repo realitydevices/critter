@@ -27,9 +27,7 @@ CK.UI = {
 
   updateCoins() {
     if (this.elements.coins) {
-      const pending = CK.Customers.pendingCoins;
-      const pendingStr = pending > 0 ? ` (+${pending} at register)` : '';
-      this.elements.coins.textContent = CK.Game.state.coins + pendingStr;
+      this.elements.coins.textContent = CK.Game.state.coins;
     }
   },
 

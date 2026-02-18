@@ -291,6 +291,29 @@ CK.Game = {
   },
 
   resetSave() {
+    // Reset state to defaults first so any autosave that fires before
+    // the page unloads writes clean values, not the current session.
+    this.state = {
+      coins: 0,
+      charId: null,
+      purchased: [],
+      unlockedStations: ['prep'],
+      unlockedIngredients: [],
+      trayCapacity: CK.TRAY_START,
+      maxCustomers: CK.MAX_CUSTOMERS,
+      spawnInterval: CK.CUSTOMER_SPAWN_BASE,
+      sellBonus: 0,
+      playerX: null,
+      playerY: null,
+      workerStocks: {},
+      stationLevels: {},
+      pendingCoins: 0,
+    };
+    // Also zero live worker stocks so save() can't re-snapshot them
+    // into localStorage before the reload completes.
+    for (const w of Object.values(CK.Workers.workers)) {
+      w.stock = {};
+    }
     localStorage.removeItem('critter_kitchen_save');
     location.reload();
   },
